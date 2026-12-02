@@ -13,7 +13,7 @@ export default function PlayerPage() {
   const data = use(getFreeAgentsAction());
 
   return (
-    <div className="flex flex-col min-h-screen w-full items-center p-3 sm:p-4 pb-12 text-white">
+    <div className="flex flex-col min-h-screen w-full items-center p-3 sm:p-4 pb-12 text-foreground">
       <div className="grow w-full max-w-7xl">
         <Suspense fallback={<TeamsTableLoading />}>
           <PlayerDataTable data={data} />

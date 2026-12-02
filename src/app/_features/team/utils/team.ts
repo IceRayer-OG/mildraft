@@ -1,19 +1,19 @@
 import z from "zod";
 
-const positions = z.enum(["RHP", "LHP", "C", "1B", "2B", "3B", "SS", "OF", "CI", "MI", "INF", "DH","UTIL"]);
+export const positions = z.enum(["RHP", "LHP", "C", "1B", "2B", "3B", "SS", "OF", "CI", "MI", "INF", "DH","UTIL"]);
 
-const teamSchema = z.object({
+export const teamSchema = z.object({
   id: z.number(),
   name: z.string(),
   abbreviation: z.string(),
 });
 
-const unclaimedTeamSchema = z.object({
+export const unclaimedTeamSchema = z.object({
   id: z.number(),
   name: z.string(),
 });
 
-const teamSettingsSchema = z.object({
+export const teamSettingsSchema = z.object({
   teamName: z.string(),
   teamAbbreviation: z.string(),
   teamLogo: z.string().url("Invalid URL format").optional(),
@@ -21,14 +21,14 @@ const teamSettingsSchema = z.object({
   autoDraftMode: z.enum(["instant", "safety_net"]).default("instant"),
 });
 
-const playersSchema =  z.object({
+export const playersSchema =  z.object({
   id: z.number(),
   proId: z.number(),
   teamId: z.number(),
   position: positions,
 }); 
 
-const proSchema = z.object({
+export const proSchema = z.object({
   id: z.number(),
   playerNumber: z.number(),
   playerFirstName: z.string(),
@@ -44,12 +44,12 @@ const proSchema = z.object({
   rank: z.number(),
 });
 
-const teamPlayersSchema = z.object({
+export const teamPlayersSchema = z.object({
     player: playersSchema,
     pros: proSchema,
 });
 
-const appErrorSchema = z.object({
+export const appErrorSchema = z.object({
   message: z.string(),
   status: z.enum(["error", "success"]),
 });

@@ -1,5 +1,4 @@
 import { useTableContext, useHeaderContext } from "~/hooks/table";
-import { shallow, useSelector } from "@tanstack/react-store";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -11,16 +10,6 @@ import { Button } from "../ui/button";
 export function ColumnFilter() {
   const header = useHeaderContext();
   const table = useTableContext();
-  const columnId = header.column.id;
-
-  const columnFilterValue = useSelector(
-    table.store,
-    (state) =>
-      state.columnFilters.find((f) => f.id === columnId)?.value as
-        | string
-        | undefined,
-    { compare: shallow },
-  );
 
   if (!header.column.getCanFilter()) return null;
 

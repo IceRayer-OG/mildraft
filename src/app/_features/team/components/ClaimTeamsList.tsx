@@ -32,8 +32,8 @@ export default function ClaimTeamList({
       <ul className="flex grow flex-col gap-2">
         {allTeams.map((leagueTeam) => (
           <li key={leagueTeam.id} className="flex items-center gap-4">
-            <Button className="bg-black text-white" onClick={() => claimTeam(leagueTeam)}>Claim</Button>
-            <p>{leagueTeam.name}</p>
+            <Button variant="default" className="cursor-pointer" onClick={() => claimTeam(leagueTeam)}>Claim</Button>
+            <p className="font-medium text-foreground">{leagueTeam.name}</p>
           </li>
         ))}
       </ul>

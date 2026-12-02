@@ -29,24 +29,24 @@ export function TablePagination() {
   const pageSize = pagination?.pageSize ?? 10;
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-2 py-3 text-xs text-stone-300">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-2 py-3 text-xs text-muted-foreground">
       <div className="flex items-center gap-2">
-        <span className="text-stone-400">Rows per page:</span>
+        <span className="text-muted-foreground">Rows per page:</span>
         <Select
           value={`${pageSize}`}
           onValueChange={(val) => {
             table.setPageSize(Number(val));
           }}
         >
-          <SelectTrigger className="h-8 w-[70px] bg-black/40 border-white/15 text-white">
+          <SelectTrigger className="h-8 w-[70px] bg-background/80 dark:bg-black/40 border-border/60 dark:border-white/15 text-foreground">
             <SelectValue placeholder={`${pageSize}`} />
           </SelectTrigger>
-          <SelectContent className="bg-slate-900 border-white/15 text-white">
+          <SelectContent className="bg-popover border-border dark:border-white/15 text-popover-foreground">
             {[10, 20, 30, 50, 100].map((size) => (
               <SelectItem
                 key={size}
                 value={`${size}`}
-                className="hover:bg-white/10 cursor-pointer"
+                className="hover:bg-accent hover:text-accent-foreground cursor-pointer"
               >
                 {size}
               </SelectItem>
@@ -56,16 +56,16 @@ export function TablePagination() {
       </div>
 
       <div className="flex items-center gap-4">
-        <span className="font-medium text-stone-300">
-          Page <span className="text-white font-semibold">{currentPage}</span> of{" "}
-          <span className="text-white font-semibold">{pageCount}</span>
+        <span className="font-medium text-muted-foreground">
+          Page <span className="text-foreground font-semibold">{currentPage}</span> of{" "}
+          <span className="text-foreground font-semibold">{pageCount}</span>
         </span>
 
         <div className="flex items-center gap-1">
           <Button
             variant="outline"
             size="icon"
-            className="size-8 border-white/15 bg-white/5 hover:bg-white/15 text-stone-300 disabled:opacity-30 cursor-pointer"
+            className="size-8 border-border/60 dark:border-white/15 bg-card/60 dark:bg-white/5 hover:bg-accent dark:hover:bg-white/15 text-foreground/80 hover:text-foreground disabled:opacity-30 cursor-pointer"
             onClick={() => table.setPageIndex(0)}
             disabled={!table.getCanPreviousPage()}
             title="First page"
@@ -75,7 +75,7 @@ export function TablePagination() {
           <Button
             variant="outline"
             size="icon"
-            className="size-8 border-white/15 bg-white/5 hover:bg-white/15 text-stone-300 disabled:opacity-30 cursor-pointer"
+            className="size-8 border-border/60 dark:border-white/15 bg-card/60 dark:bg-white/5 hover:bg-accent dark:hover:bg-white/15 text-foreground/80 hover:text-foreground disabled:opacity-30 cursor-pointer"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
             title="Previous page"
@@ -85,7 +85,7 @@ export function TablePagination() {
           <Button
             variant="outline"
             size="icon"
-            className="size-8 border-white/15 bg-white/5 hover:bg-white/15 text-stone-300 disabled:opacity-30 cursor-pointer"
+            className="size-8 border-border/60 dark:border-white/15 bg-card/60 dark:bg-white/5 hover:bg-accent dark:hover:bg-white/15 text-foreground/80 hover:text-foreground disabled:opacity-30 cursor-pointer"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
             title="Next page"
@@ -95,7 +95,7 @@ export function TablePagination() {
           <Button
             variant="outline"
             size="icon"
-            className="size-8 border-white/15 bg-white/5 hover:bg-white/15 text-stone-300 disabled:opacity-30 cursor-pointer"
+            className="size-8 border-border/60 dark:border-white/15 bg-card/60 dark:bg-white/5 hover:bg-accent dark:hover:bg-white/15 text-foreground/80 hover:text-foreground disabled:opacity-30 cursor-pointer"
             onClick={() => table.setPageIndex(pageCount - 1)}
             disabled={!table.getCanNextPage()}
             title="Last page"

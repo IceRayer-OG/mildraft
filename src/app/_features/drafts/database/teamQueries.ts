@@ -1,8 +1,6 @@
 import { db } from "~/server/db"
 import {
-    and,
     eq,
-    or
 } from "drizzle-orm"
 import { teams } from "~/server/db/schema"
 

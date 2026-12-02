@@ -60,18 +60,18 @@ export function DraftOrderDialog({
   return (
     <Dialog modal={true}>
       <DialogTrigger asChild>
-        <Button variant={"ghost"} size="icon" className="hover:bg-white/10 text-stone-300 hover:text-white cursor-pointer">
+        <Button variant={"ghost"} size="icon" className="hover:bg-black/5 dark:hover:bg-white/10 text-muted-foreground hover:text-foreground cursor-pointer">
           <LucideSettings className="size-4" />
         </Button>
       </DialogTrigger>
       <DialogPortal>
         <DialogOverlay className="fixed inset-0 bg-black/60 backdrop-blur-xs" />
-        <DialogContent className="max-h-3/4 bg-slate-950 border border-white/15 text-white">
+        <DialogContent className="max-h-3/4 bg-card dark:bg-slate-950 border border-border dark:border-white/15 text-card-foreground dark:text-white shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="text-center text-lg font-bold">
+            <DialogTitle className="text-center text-lg font-bold text-foreground">
               Draft Order {isCompleted && "(Completed)"}
             </DialogTitle>
-            <DialogDescription className="text-center text-stone-400 text-xs">
+            <DialogDescription className="text-center text-muted-foreground text-xs">
               {isCompleted
                 ? "The active draft has completed. Draft order is finalized."
                 : "Manage the draft order for your league."}
@@ -89,15 +89,15 @@ export function DraftOrderDialog({
                   setSelectedTeam(value);
                 }}
               >
-                <SelectTrigger className="bg-black/40 border-white/15 text-white">
+                <SelectTrigger className="bg-background/80 dark:bg-black/40 border-border/60 dark:border-white/15 text-foreground">
                   <SelectValue placeholder="Select team to add" />
                 </SelectTrigger>
-                <SelectContent className="bg-slate-900 border-white/15 text-white">
+                <SelectContent className="bg-popover border-border dark:border-white/15 text-popover-foreground">
                   {allTeams.map((leagueTeam) => (
                     <SelectItem
                       key={leagueTeam.id}
                       value={leagueTeam.name}
-                      className="hover:bg-white/10 cursor-pointer"
+                      className="hover:bg-accent dark:hover:bg-white/10 cursor-pointer"
                     >
                       {leagueTeam.name}
                     </SelectItem>

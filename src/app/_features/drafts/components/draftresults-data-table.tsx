@@ -52,15 +52,15 @@ function SortableHeader<TData extends RowData, TValue>({
     <button
       type="button"
       onClick={column.getToggleSortingHandler()}
-      className="flex items-center gap-1 font-semibold text-xs tracking-wider uppercase text-stone-300 hover:text-white transition-colors cursor-pointer"
+      className="flex items-center gap-1 font-semibold text-xs tracking-wider uppercase text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
     >
       <span>{title}</span>
       {isSorted === "asc" ? (
-        <ArrowUp className="size-3.5 text-sky-400" />
+        <ArrowUp className="size-3.5 text-sky-500 dark:text-sky-400" />
       ) : isSorted === "desc" ? (
-        <ArrowDown className="size-3.5 text-sky-400" />
+        <ArrowDown className="size-3.5 text-sky-500 dark:text-sky-400" />
       ) : (
-        <ArrowUpDown className="size-3 text-stone-500 opacity-60 hover:opacity-100" />
+        <ArrowUpDown className="size-3 text-muted-foreground/60 hover:text-foreground" />
       )}
     </button>
   );
@@ -80,7 +80,7 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
           id: "pickNumber",
           header: ({ column }) => <SortableHeader column={column} title="Pick" />,
           cell: ({ row }) => (
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-sky-500/20 text-sky-600 dark:text-sky-300 border border-sky-500/30">
               #{row.getValue("pickNumber")}
             </span>
           ),
@@ -90,7 +90,7 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
           id: "teamName",
           header: ({ column }) => <SortableHeader column={column} title="Team" />,
           cell: ({ row }) => (
-            <span className="font-medium text-stone-200 text-sm">
+            <span className="font-medium text-foreground text-sm">
               {row.getValue("teamName") ?? "-"}
             </span>
           ),
@@ -103,7 +103,7 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
             <SortableHeader column={column} title="Player" />
           ),
           cell: ({ row }) => (
-            <span className="font-semibold text-stone-100 text-sm">
+            <span className="font-semibold text-foreground text-sm">
               {row.getValue("playerName") ?? "-"}
             </span>
           ),
@@ -138,11 +138,11 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
     <table.AppTable>
       <div className="space-y-3">
         {/* Toolbar & Filters */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 bg-white/5 backdrop-blur-md rounded-lg border border-white/10">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 bg-card/75 dark:bg-white/5 backdrop-blur-md rounded-lg border border-border/40 dark:border-white/10">
           <div className="flex flex-wrap flex-1 items-center gap-2">
             {/* Search Team */}
             <div className="relative flex-1 min-w-[180px] max-w-xs">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-stone-400 pointer-events-none" />
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
               <Input
                 placeholder="Search team..."
                 value={teamNameFilter}
@@ -151,13 +151,13 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
                     .getColumn("teamName")
                     ?.setFilterValue(event.target.value)
                 }
-                className="pl-9 pr-8 h-8 bg-black/40 border-white/15 text-white placeholder:text-stone-400 focus-visible:ring-sky-500 text-sm"
+                className="pl-9 pr-8 h-8 bg-background/80 dark:bg-black/40 border-border/60 dark:border-white/15 text-foreground placeholder:text-muted-foreground focus-visible:ring-sky-500 text-sm"
               />
               {teamNameFilter && (
                 <button
                   type="button"
                   onClick={() => table.getColumn("teamName")?.setFilterValue("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                   title="Clear team search"
                 >
                   <X className="size-3.5" />
@@ -167,7 +167,7 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
 
             {/* Search Player */}
             <div className="relative flex-1 min-w-[180px] max-w-xs">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-stone-400 pointer-events-none" />
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
               <Input
                 placeholder="Search player..."
                 value={playerNameFilter}
@@ -176,7 +176,7 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
                     .getColumn("playerName")
                     ?.setFilterValue(event.target.value)
                 }
-                className="pl-9 pr-8 h-8 bg-black/40 border-white/15 text-white placeholder:text-stone-400 focus-visible:ring-sky-500 text-sm"
+                className="pl-9 pr-8 h-8 bg-background/80 dark:bg-black/40 border-border/60 dark:border-white/15 text-foreground placeholder:text-muted-foreground focus-visible:ring-sky-500 text-sm"
               />
               {playerNameFilter && (
                 <button
@@ -184,7 +184,7 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
                   onClick={() =>
                     table.getColumn("playerName")?.setFilterValue("")
                   }
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                   title="Clear player search"
                 >
                   <X className="size-3.5" />
@@ -200,7 +200,7 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
                   table.getColumn("teamName")?.setFilterValue("");
                   table.getColumn("playerName")?.setFilterValue("");
                 }}
-                className="h-8 px-2.5 text-xs text-rose-300 hover:text-rose-200 hover:bg-rose-950/40 border border-rose-500/30 cursor-pointer"
+                className="h-8 px-2.5 text-xs text-rose-600 dark:text-rose-300 hover:text-rose-700 dark:hover:text-rose-200 hover:bg-rose-500/10 dark:hover:bg-rose-950/40 border border-rose-500/30 cursor-pointer"
               >
                 <X className="mr-1 size-3.5" />
                 Reset Filters
@@ -209,9 +209,9 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
           </div>
 
           <div className="flex items-center gap-3 self-end sm:self-auto">
-            <span className="px-2.5 py-1 rounded bg-black/40 border border-white/10 font-medium text-xs text-stone-400">
+            <span className="px-2.5 py-1 rounded bg-background/80 dark:bg-black/40 border border-border/40 dark:border-white/10 font-medium text-xs text-muted-foreground">
               Showing{" "}
-              <span className="text-white font-semibold">{filteredPicks}</span>{" "}
+              <span className="text-foreground font-semibold">{filteredPicks}</span>{" "}
               of {totalPicks} picks
             </span>
 
@@ -220,7 +220,7 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-8 border-white/15 bg-white/5 hover:bg-white/15 text-stone-300 text-xs cursor-pointer"
+                  className="h-8 border-border/60 dark:border-white/15 bg-card/60 dark:bg-white/5 hover:bg-accent dark:hover:bg-white/15 text-foreground text-xs cursor-pointer"
                 >
                   <SlidersHorizontal className="mr-1.5 size-3.5" />
                   Columns
@@ -228,7 +228,7 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
-                className="bg-slate-900 border-white/15 text-white"
+                className="bg-popover border-border dark:border-white/15 text-popover-foreground shadow-xl"
               >
                 {table
                   .getAllColumns()
@@ -237,7 +237,7 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
                     return (
                       <DropdownMenuCheckboxItem
                         key={column.id}
-                        className="capitalize hover:bg-white/10 cursor-pointer"
+                        className="capitalize hover:bg-accent dark:hover:bg-white/10 cursor-pointer"
                         checked={column.getIsVisible()}
                         onCheckedChange={(value) =>
                           column.toggleVisibility(!!value)
@@ -253,19 +253,19 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
         </div>
 
         {/* Table Container */}
-        <div className="rounded-lg border border-white/15 overflow-hidden bg-black/40 backdrop-blur-md shadow-xl">
+        <div className="rounded-lg border border-border/40 dark:border-white/15 overflow-hidden bg-card/75 dark:bg-black/40 backdrop-blur-md shadow-xl">
           <div className="overflow-x-auto max-h-[65vh]">
             <Table className="w-full">
-              <TableHeader className="sticky top-0 z-10 bg-slate-950/95 backdrop-blur-md border-b border-white/15">
+              <TableHeader className="sticky top-0 z-10 bg-card/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-border/40 dark:border-white/15">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow
                     key={headerGroup.id}
-                    className="border-b border-white/10 hover:bg-transparent"
+                    className="border-b border-border/40 dark:border-white/10 hover:bg-transparent"
                   >
                     {headerGroup.headers.map((header) => (
                       <TableHead
                         key={header.id}
-                        className="h-10 px-3 py-2 text-stone-300"
+                        className="h-10 px-3 py-2 text-muted-foreground"
                       >
                         {header.isPlaceholder ? null : (
                           <table.FlexRender header={header} />
@@ -275,12 +275,12 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
                   </TableRow>
                 ))}
               </TableHeader>
-              <TableBody className="divide-y divide-white/5">
+              <TableBody className="divide-y divide-border/20 dark:divide-white/5">
                 {table.getRowModel().rows?.length ? (
                   table.getRowModel().rows.map((row) => (
                     <TableRow
                       key={row.id}
-                      className="hover:bg-white/5 border-white/5 transition-colors"
+                      className="hover:bg-accent/50 dark:hover:bg-white/5 border-border/20 dark:border-white/5 transition-colors"
                     >
                       {row.getVisibleCells().map((cell) => (
                         <TableCell key={cell.id} className="px-3 py-2">
@@ -293,7 +293,7 @@ export function ResultsDataTable({ data: initialData }: ResultsDataTableProps) {
                   <TableRow>
                     <TableCell
                       colSpan={resultColumns.length}
-                      className="h-28 text-center text-stone-400"
+                      className="h-28 text-center text-muted-foreground"
                     >
                       No draft results match the current filters.
                     </TableCell>

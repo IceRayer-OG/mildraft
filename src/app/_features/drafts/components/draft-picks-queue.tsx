@@ -49,27 +49,27 @@ export default function DraftQueueList({
                     ? "border-2 border-emerald-400 bg-emerald-500/15 ring-2 ring-emerald-400/30"
                     : isOverdue
                       ? "border border-rose-500/50 bg-rose-500/10"
-                      : "border border-white/15 bg-white/5",
+                      : "border border-border/50 dark:border-white/15 bg-card/70 dark:bg-white/5",
                 )}
               >
-                <div className="flex items-center gap-1.5 p-1.5 border-b border-white/10">
-                  <span className="font-mono text-xs font-bold text-stone-300">
+                <div className="flex items-center gap-1.5 p-1.5 border-b border-border/40 dark:border-white/10">
+                  <span className="font-mono text-xs font-bold text-muted-foreground">
                     #{pick.draft_pick.pickNumber}
                   </span>
                   <Avatar className="size-6">
                     <AvatarImage src="/_assets/avatar.png" alt="Avatar" />
-                    <AvatarFallback className="bg-slate-900 text-[10px] font-bold text-white border border-white/15">
+                    <AvatarFallback className="bg-card dark:bg-slate-900 text-[10px] font-bold text-foreground dark:text-white border border-border/40 dark:border-white/15">
                       {pick.team.abbreviation}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex items-center gap-1">
-                    <p className="text-xs font-medium text-white max-w-[100px] truncate">
+                    <p className="text-xs font-medium text-foreground max-w-[100px] truncate">
                       {pick.team.name}
                     </p>
                     {pick.team.autoDraftEnabled && (
                       <span
                         title="Auto-Draft Enabled"
-                        className="text-amber-400 text-[10px] font-bold shrink-0"
+                        className="text-amber-500 dark:text-amber-400 text-[10px] font-bold shrink-0"
                       >
                         ⚡
                       </span>
@@ -80,11 +80,11 @@ export default function DraftQueueList({
                   {isOnClock ? (
                     <PickCountdownTimer targetDate={pick.draft_pick.clockEndsAt} />
                   ) : isOverdue ? (
-                    <p className="text-[11px] font-semibold text-center text-rose-400">
+                    <p className="text-[11px] font-semibold text-center text-rose-500 dark:text-rose-400">
                       Overdue
                     </p>
                   ) : (
-                    <p className="text-xs text-center text-stone-500">&nbsp;</p>
+                    <p className="text-xs text-center text-muted-foreground/60">&nbsp;</p>
                   )}
                 </div>
               </div>

@@ -1,20 +1,14 @@
 import { db } from "~/server/db";
 import {
   eq,
-  notInArray,
   and,
-  isNotNull,
-  isNull,
   asc,
-  inArray,
   ne,
-  count,
   or,
   sql,
   desc
 } from "drizzle-orm";
 import { draftPicks, drafts, pros, teams } from "~/server/db/schema";
-import { PickCountdownTimer } from "../components/PickClockTimer";
 
 export async function getActiveDraft(leagueId = 1) {
   // 1. Look for in-progress or setup draft first
@@ -204,7 +198,7 @@ async function getDraftPickInfo(draftPick: number, draftId: number) {
 }
 
 export async function undoDraftPick(draftPick: number, draftId: number) {
-  const pickInfo = await getDraftPickInfo(draftPick, draftId);
+  await getDraftPickInfo(draftPick, draftId);
 
     await db
       .update(draftPicks)

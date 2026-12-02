@@ -19,10 +19,10 @@ export default function Posts({
 
   if (!allPosts || allPosts.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center p-6 text-center rounded-xl bg-white/5 border border-white/10 text-gray-400 gap-2">
-        <MessageSquare className="size-8 text-gray-400" />
-        <p className="text-sm font-medium text-gray-300">No Announcements Yet</p>
-        <p className="text-xs text-gray-400">
+      <div className="flex flex-col items-center justify-center p-6 text-center rounded-xl bg-card/60 dark:bg-white/5 border border-border/40 dark:border-white/10 text-muted-foreground gap-2">
+        <MessageSquare className="size-8 text-muted-foreground" />
+        <p className="text-sm font-medium text-foreground">No Announcements Yet</p>
+        <p className="text-xs text-muted-foreground">
           Share updates, trade blocks, or league news with everyone.
         </p>
       </div>
@@ -40,12 +40,12 @@ export default function Posts({
           return (
             <div
               key={post.id}
-              className="flex flex-col gap-1.5 p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
+              className="flex flex-col gap-1.5 p-3 rounded-xl bg-card/60 dark:bg-white/5 border border-border/40 dark:border-white/10 hover:bg-card/80 dark:hover:bg-white/10 transition-colors"
             >
               <div className="flex items-center justify-between gap-2">
                 <Badge
                   variant="outline"
-                  className="bg-white/10 text-white border-white/20 text-xs font-normal flex items-center gap-1 px-1.5 py-0.5"
+                  className="bg-accent/80 dark:bg-white/10 text-foreground dark:text-white border-border/60 dark:border-white/20 text-xs font-normal flex items-center gap-1 px-1.5 py-0.5"
                 >
                   {post.teamName ? (
                     <>
@@ -54,23 +54,23 @@ export default function Posts({
                     </>
                   ) : (
                     <>
-                      <Shield className="size-3 text-amber-400" />
+                      <Shield className="size-3 text-amber-500 dark:text-amber-400" />
                       <span>Commissioner</span>
                     </>
                   )}
                 </Badge>
                 {timeAgo && (
-                  <span className="text-[11px] text-gray-400 font-normal shrink-0">
+                  <span className="text-[11px] text-muted-foreground font-normal shrink-0">
                     {timeAgo}
                   </span>
                 )}
               </div>
 
               <div className="flex flex-col gap-1 pt-0.5">
-                <p className="text-sm font-semibold text-white leading-snug">
+                <p className="text-sm font-semibold text-foreground leading-snug">
                   {post.title}
                 </p>
-                <p className="text-xs text-gray-300 leading-relaxed whitespace-pre-line wrap-break-words">
+                <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-line wrap-break-words">
                   {post.body}
                 </p>
               </div>

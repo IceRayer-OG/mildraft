@@ -3,7 +3,6 @@ import "~/styles/globals.css";
 
 // import Providers
 import { ClerkProvider } from "@clerk/nextjs";
-import { auth } from '@clerk/nextjs/server'
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
@@ -14,6 +13,7 @@ import { type Metadata } from "next";
 // import UI Components
 import { TopNav } from "../_components/TopNav";
 import { TimezoneSetter } from "~/_components/TimezoneSetter";
+import { ThemeProvider } from "~/_components/ThemeProvider";
 import { Toaster } from "sonner";
 
 export const metadata: Metadata = {
@@ -27,18 +27,25 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
 
   return (
-    <html lang="en" className={`${GeistSans.variable}`}>
-      <body>
-        <ClerkProvider>
-          <TimezoneSetter />
-          <Toaster position="bottom-center" richColors />
-          <TopNav />
-          <main className="size-full bg-linear-to-b from-[#12026d] to-[#15162c] text-white">
-            {children}
-          </main>
-          <Analytics />
-          <SpeedInsights />
-        </ClerkProvider>
+    <html lang="en" className={`${GeistSans.variable}`} suppressHydrationWarning>
+      <body className="min-h-screen bg-background text-foreground antialiased">
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <ClerkProvider>
+            <TimezoneSetter />
+            <Toaster position="bottom-center" richColors />
+            <TopNav />
+            <main className="size-full bg-linear-to-b from-(--bg-gradient-from) to-(--bg-gradient-to) text-foreground">
+              {children}
+            </main>
+            <Analytics />
+            <SpeedInsights />
+          </ClerkProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

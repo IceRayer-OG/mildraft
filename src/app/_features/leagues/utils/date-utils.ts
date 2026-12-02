@@ -41,7 +41,7 @@ export async function convertToUTC(
 export async function formatToLeagueTimezone(
   timeStr: string,
   leagueTimezone: string,
-): Promise<String> {
+): Promise<string> {
   const cookieStore = await cookies();
   const timezone = cookieStore.get("user-timezone")?.value || "UTC";
 

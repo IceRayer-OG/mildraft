@@ -77,7 +77,7 @@ export function AddPostDialog({
           <Button
             size="sm"
             variant="outline"
-            className="text-xs text-black border-white/20 hover:bg-white/50"
+            className="text-xs text-foreground border-border/60 dark:border-white/20 hover:bg-accent dark:hover:bg-white/20 cursor-pointer"
           >
             <Plus className="size-3.5 mr-1" /> Post
           </Button>

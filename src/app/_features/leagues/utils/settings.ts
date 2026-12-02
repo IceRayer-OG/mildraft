@@ -1,16 +1,16 @@
 import z from "zod";
 
-const leagueSettingsSchema = z.object({
+export const leagueSettingsSchema = z.object({
   name: z.string(),
   abbreviation: z.string(),
   timezone: z.string().max(256),
 });
 
-const draftPageDetails = z.object({
+export const draftPageDetails = z.object({
   draftStart: z.date(),
-})
+});
 
-const draftSettingsSchema = z.object({
+export const draftSettingsSchema = z.object({
   draftEnabled: z.boolean(),
   snakeDraft: z.boolean(),
   draftStart: z.date(),
@@ -21,7 +21,7 @@ const draftSettingsSchema = z.object({
   draftPauseEndTime: z.iso.time(),
 }); 
 
-const teamSettingsSchema = z.object({
+export const teamSettingsSchema = z.object({
   logoEnabled: z.boolean(),
   teamsAllowed: z.number(),
 });
