@@ -44,21 +44,21 @@ export function WriteInDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" className="text-stone-200 hover:text-white cursor-pointer">
+        <Button variant="ghost" className="text-foreground/90 hover:text-foreground cursor-pointer">
           Write-In
         </Button>
       </DialogTrigger>
-      <DialogContent className="p-5 max-w-sm sm:max-w-md bg-slate-950 border border-white/20 text-white shadow-2xl">
+      <DialogContent className="p-5 max-w-sm sm:max-w-md bg-card dark:bg-slate-950 border border-border dark:border-white/20 text-card-foreground dark:text-white shadow-2xl">
         <DialogHeader>
-          <DialogTitle className="text-lg font-bold text-center">Write-In Selection</DialogTitle>
-          <DialogDescription className="text-xs text-stone-400 text-center">
+          <DialogTitle className="text-lg font-bold text-center text-foreground">Write-In Selection</DialogTitle>
+          <DialogDescription className="text-xs text-muted-foreground text-center">
             Enter the player&apos;s full name (First & Last) if they do not appear in the draft pool.
           </DialogDescription>
         </DialogHeader>
 
         <Form action={draftWriteIn} className="space-y-4 mt-2">
           <div className="space-y-1.5">
-            <Label htmlFor="write-in-player-name" className="text-xs text-stone-300">
+            <Label htmlFor="write-in-player-name" className="text-xs text-foreground/90">
               Player Name
             </Label>
             <Input
@@ -66,13 +66,13 @@ export function WriteInDialog() {
               name="writeInPlayerName"
               placeholder="e.g. John Doe"
               required
-              className="bg-white/5 border-white/15 text-white placeholder:text-stone-500"
+              className="bg-background/80 dark:bg-white/5 border-border/60 dark:border-white/15 text-foreground placeholder:text-muted-foreground"
             />
           </div>
 
           <DialogFooter className="flex-row justify-end gap-2 pt-2">
             <DialogClose asChild>
-              <Button variant="outline" type="button" className="border-white/20 bg-white/5 hover:bg-white/10 text-white cursor-pointer">
+              <Button variant="outline" type="button" className="border-border dark:border-white/20 bg-card/60 dark:bg-white/5 hover:bg-accent dark:hover:bg-white/10 text-foreground dark:text-white cursor-pointer">
                 Cancel
               </Button>
             </DialogClose>

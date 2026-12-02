@@ -71,15 +71,15 @@ function SortableHeader<TData extends RowData, TValue>({
     <button
       type="button"
       onClick={column.getToggleSortingHandler()}
-      className="flex items-center gap-1 font-semibold text-xs tracking-wider uppercase text-stone-300 hover:text-white transition-colors cursor-pointer"
+      className="flex items-center gap-1 font-semibold text-xs tracking-wider uppercase text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
     >
       <span>{title}</span>
       {isSorted === "asc" ? (
-        <ArrowUp className="size-3.5 text-sky-400" />
+        <ArrowUp className="size-3.5 text-sky-500 dark:text-sky-400" />
       ) : isSorted === "desc" ? (
-        <ArrowDown className="size-3.5 text-sky-400" />
+        <ArrowDown className="size-3.5 text-sky-500 dark:text-sky-400" />
       ) : (
-        <ArrowUpDown className="size-3 text-stone-500 opacity-60 hover:opacity-100" />
+        <ArrowUpDown className="size-3 text-muted-foreground/60 hover:text-foreground" />
       )}
     </button>
   );
@@ -95,7 +95,7 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
           id: "rank",
           header: ({ column }) => <SortableHeader column={column} title="Rank" />,
           cell: ({ row }) => (
-            <span className="font-semibold text-stone-200 pl-1">
+            <span className="font-semibold text-foreground pl-1">
               {row.original.pros.rank ?? "-"}
             </span>
           ),
@@ -107,7 +107,7 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
             <SortableHeader column={column} title="Player Name" />
           ),
           cell: ({ row }) => (
-            <span className="font-medium text-stone-100 whitespace-nowrap">
+            <span className="font-medium text-foreground whitespace-nowrap">
               {row.original.pros.playerName}
             </span>
           ),
@@ -117,7 +117,7 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
         columnHelper.accessor((row) => row.pros.position, {
           id: "position",
           header: () => (
-            <span className="font-semibold text-xs tracking-wider uppercase text-stone-400">
+            <span className="font-semibold text-xs tracking-wider uppercase text-muted-foreground">
               Position
             </span>
           ),
@@ -141,12 +141,12 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
                       className={cn(
                         "text-[10px] px-1.5 py-0 font-medium rounded border-0",
                         isPitcher
-                          ? "bg-blue-500/20 text-blue-300"
+                          ? "bg-blue-500/20 text-blue-600 dark:text-blue-300"
                           : isCatcher
-                            ? "bg-amber-500/20 text-amber-300"
+                            ? "bg-amber-500/20 text-amber-600 dark:text-amber-300"
                             : isOF
-                              ? "bg-emerald-500/20 text-emerald-300"
-                              : "bg-purple-500/20 text-purple-300",
+                              ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300"
+                              : "bg-purple-500/20 text-purple-600 dark:text-purple-300",
                       )}
                     >
                       {pos}
@@ -160,7 +160,7 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
         columnHelper.accessor((row) => row.pros.team, {
           id: "team",
           header: () => (
-            <span className="font-semibold text-xs tracking-wider uppercase text-stone-400">
+            <span className="font-semibold text-xs tracking-wider uppercase text-muted-foreground">
               Team
             </span>
           ),
@@ -170,11 +170,11 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
             const abbrev = TEAM_ABBREVIATIONS[teamName] ?? teamName;
             return (
               <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-xs px-1.5 py-0.5 rounded bg-white/10 text-stone-200 border border-white/10">
+                <span className="font-semibold text-xs px-1.5 py-0.5 rounded bg-accent/80 dark:bg-white/10 text-foreground dark:text-stone-200 border border-border/50 dark:border-white/10">
                   {abbrev}
                 </span>
                 <span
-                  className="hidden xl:inline text-xs text-stone-300 truncate max-w-[140px]"
+                  className="hidden xl:inline text-xs text-muted-foreground truncate max-w-[140px]"
                   title={teamName}
                 >
                   {teamName}
@@ -187,7 +187,7 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
           id: "age",
           header: ({ column }) => <SortableHeader column={column} title="Age" />,
           cell: ({ row }) => (
-            <span className="text-stone-300 text-sm">
+            <span className="text-muted-foreground text-sm">
               {row.original.pros.age ?? "-"}
             </span>
           ),
@@ -198,13 +198,13 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
           {
             id: "batsThrows",
             header: () => (
-              <span className="font-semibold text-xs tracking-wider uppercase text-stone-400">
+              <span className="font-semibold text-xs tracking-wider uppercase text-muted-foreground">
                 B/T
               </span>
             ),
             enableSorting: false,
             cell: ({ row }) => (
-              <span className="font-mono text-xs text-stone-300">
+              <span className="font-mono text-xs text-muted-foreground">
                 {row.original.pros.bats ?? "-"}/{row.original.pros.throws ?? "-"}
               </span>
             ),
@@ -213,7 +213,7 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
         columnHelper.display({
           id: "actions",
           header: () => (
-            <span className="font-semibold text-xs tracking-wider uppercase text-stone-400 text-right block pr-2">
+            <span className="font-semibold text-xs tracking-wider uppercase text-muted-foreground text-right block pr-2">
               Actions
             </span>
           ),
@@ -228,13 +228,13 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
                         variant="ghost"
                         size="sm"
                         onClick={() => dropPlayer(player)}
-                        className="h-8 px-2.5 text-xs text-rose-300 hover:text-white hover:bg-rose-950/40 border border-rose-500/20 hover:border-rose-500/50 cursor-pointer"
+                        className="h-8 px-2.5 text-xs text-rose-600 dark:text-rose-300 hover:text-rose-700 dark:hover:text-white hover:bg-rose-500/10 dark:hover:bg-rose-950/40 border border-rose-500/20 hover:border-rose-500/50 cursor-pointer"
                       >
                         <UserMinus className="size-3.5 mr-1" />
                         Drop
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent className="bg-slate-900 border border-white/15 text-white">
+                    <TooltipContent className="bg-popover border border-border dark:border-white/15 text-popover-foreground">
                       Drop {player.pros.playerName} from roster
                     </TooltipContent>
                   </Tooltip>
@@ -267,10 +267,10 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
     <table.AppTable>
       <div className="space-y-3">
         {/* Toolbar & Filters */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 bg-white/5 backdrop-blur-md rounded-lg border border-white/10">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 bg-card/75 dark:bg-white/5 backdrop-blur-md rounded-lg border border-border/40 dark:border-white/10">
           <div className="flex flex-wrap flex-1 items-center gap-2">
             <div className="relative flex-1 min-w-[150px] sm:min-w-[200px] max-w-xs">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-stone-400 pointer-events-none" />
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
               <Input
                 placeholder="Search player name..."
                 value={playerNameFilter}
@@ -279,7 +279,7 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
                     .getColumn("playerName")
                     ?.setFilterValue(event.target.value)
                 }
-                className="pl-9 pr-8 h-8 bg-black/40 border-white/15 text-white placeholder:text-stone-400 focus-visible:ring-sky-500 text-sm"
+                className="pl-9 pr-8 h-8 bg-background/80 dark:bg-black/40 border-border/60 dark:border-white/15 text-foreground placeholder:text-muted-foreground focus-visible:ring-sky-500 text-sm"
               />
               {playerNameFilter && (
                 <button
@@ -287,7 +287,7 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
                   onClick={() =>
                     table.getColumn("playerName")?.setFilterValue("")
                   }
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                   title="Clear search"
                 >
                   <X className="size-3.5" />
@@ -308,7 +308,7 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
                   table.resetColumnFilters();
                   table.getColumn("playerName")?.setFilterValue("");
                 }}
-                className="h-8 px-2.5 text-xs text-rose-300 hover:text-rose-200 hover:bg-rose-950/40 border border-rose-500/30 cursor-pointer"
+                className="h-8 px-2.5 text-xs text-rose-600 dark:text-rose-300 hover:text-rose-700 dark:hover:text-rose-200 hover:bg-rose-500/10 dark:hover:bg-rose-950/40 border border-rose-500/30 cursor-pointer"
               >
                 <X className="mr-1 size-3.5" />
                 Reset Filters
@@ -316,10 +316,10 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
             )}
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-stone-400 self-end sm:self-auto">
-            <span className="px-2.5 py-1 rounded bg-black/40 border border-white/10 font-medium">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground self-end sm:self-auto">
+            <span className="px-2.5 py-1 rounded bg-background/80 dark:bg-black/40 border border-border/40 dark:border-white/10 font-medium">
               Showing{" "}
-              <span className="text-white font-semibold">
+              <span className="text-foreground font-semibold">
                 {filteredPlayers}
               </span>{" "}
               of {totalPlayers} players
@@ -328,14 +328,14 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
         </div>
 
         {/* Table Container */}
-        <div className="rounded-lg border border-white/15 overflow-hidden bg-black/40 backdrop-blur-md shadow-xl">
+        <div className="rounded-lg border border-border/40 dark:border-white/15 overflow-hidden bg-card/75 dark:bg-black/40 backdrop-blur-md shadow-xl">
           <div className="overflow-x-auto max-h-[65vh]">
             <Table className="w-full">
-              <TableHeader className="sticky top-0 z-10 bg-slate-950/95 backdrop-blur-md border-b border-white/15">
+              <TableHeader className="sticky top-0 z-10 bg-card/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-border/40 dark:border-white/15">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow
                     key={headerGroup.id}
-                    className="border-b border-white/10 hover:bg-transparent"
+                    className="border-b border-border/40 dark:border-white/10 hover:bg-transparent"
                   >
                     {headerGroup.headers.map((header) => {
                       const isSecondary = SECONDARY_TEAM_COLUMNS.has(header.column.id);
@@ -343,7 +343,7 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
                         <TableHead
                           key={header.id}
                           className={cn(
-                            "h-10 px-3 py-2 text-stone-300",
+                            "h-10 px-3 py-2 text-muted-foreground",
                             isSecondary && "hidden sm:table-cell",
                           )}
                         >
@@ -356,12 +356,12 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
                   </TableRow>
                 ))}
               </TableHeader>
-              <TableBody className="divide-y divide-white/5">
+              <TableBody className="divide-y divide-border/20 dark:divide-white/5">
                 {table.getRowModel().rows?.length ? (
                   table.getRowModel().rows.map((row) => (
                     <TableRow
                       key={row.id}
-                      className="hover:bg-white/5 border-white/5 transition-colors"
+                      className="hover:bg-accent/50 dark:hover:bg-white/5 border-border/20 dark:border-white/5 transition-colors"
                     >
                       {row.getVisibleCells().map((cell) => {
                         const isSecondary = SECONDARY_TEAM_COLUMNS.has(cell.column.id);
@@ -383,7 +383,7 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
                   <TableRow>
                     <TableCell
                       colSpan={teamColumns.length}
-                      className="h-28 text-center text-stone-400"
+                      className="h-28 text-center text-muted-foreground"
                     >
                       No players match the current filters.
                     </TableCell>

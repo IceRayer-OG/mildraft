@@ -1,28 +1,18 @@
 import {
   Body,
-  Button,
-  Column,
-  Container,
   Head,
-  Heading,
   Html,
-  Img,
-  Link,
-  Preview,
-  Row,
-  Section,
-  Tailwind,
   Text,
 } from 'react-email';
 
 type DraftCompleteEmailProps = {
-  pickNumber: number;
-  teamName: string;
-  playerName: string;
-  pickingTeam: string;
+  pickNumber?: number;
+  teamName?: string;
+  playerName?: string;
+  pickingTeam?: string;
 };
 
-export default function DraftCompleteEmail({ pickNumber, teamName, playerName, pickingTeam }: DraftCompleteEmailProps) {
+export default function DraftCompleteEmail(_props: DraftCompleteEmailProps) {
   return (
     <Html>
       <Head />
@@ -32,4 +22,4 @@ export default function DraftCompleteEmail({ pickNumber, teamName, playerName, p
       </Body>
     </Html>
   );
-};
+}

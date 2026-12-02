@@ -1,13 +1,12 @@
 import "server-only";
 import { db } from "~/server/db";
-import { leagues, settings, draftSettings } from "~/server/db/schema";
+import { settings, draftSettings } from "~/server/db/schema";
 import { eq, and } from "drizzle-orm";
 import {
   type LeagueSettings,
   type DraftSettings,
   type TeamSettings,
   type LeagueData,
-  DraftPageDetails,
 } from "../utils/settings";
 import { convertToUTC } from "../utils/date-utils";
 

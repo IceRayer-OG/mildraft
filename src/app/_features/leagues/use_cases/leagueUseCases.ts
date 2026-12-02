@@ -15,10 +15,8 @@ import {
   getDraftSettings,
   getDraftPageDetails,
 } from "../database/queries";
-import { revalidatePath } from "next/cache";
 import {
   formatDateToLeagueTimezone,
-  formatToLeagueTimezone,
   formatToUserTimezone,
 } from "../utils/date-utils";
 
@@ -34,7 +32,7 @@ async function checkAuthorization() {
 }
 
 export async function getLeagueSettingsUseCase(leagueData: LeagueData) {
-  const user = await checkAuthorization();
+  await checkAuthorization();
 
   // Fetch league settings from the database
   try {
@@ -200,7 +198,7 @@ export async function updateDraftSettingsUseCase(
 }
 
 export async function getTeamSettingsUseCase(leagueData: LeagueData) {
-  const user = await checkAuthorization();
+  await checkAuthorization();
 
   try {
     const settings = await getLeagueTeamSettings(leagueData);

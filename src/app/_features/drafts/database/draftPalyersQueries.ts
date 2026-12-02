@@ -4,15 +4,9 @@ import {
   notInArray,
   and,
   isNotNull,
-  isNull,
-  asc,
   inArray,
-  ne,
-  count,
-  or,
-  sql,
 } from "drizzle-orm";
-import { draftPicks, pros, players, teams } from "~/server/db/schema";
+import { draftPicks, pros, players } from "~/server/db/schema";
 
 export async function getDraftablePlayers(draftId = 2) {
   const draftedPlayers = db

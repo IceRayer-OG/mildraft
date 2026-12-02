@@ -46,17 +46,17 @@ export default function DraftPage() {
   );
 
   return (
-    <div className="flex flex-col w-full min-h-screen gap-4 p-3 sm:p-4 pb-28 bg-linear-to-b from-[#12026d] to-[#15162c] text-white">
+    <div className="flex flex-col w-full min-h-screen gap-4 p-3 sm:p-4 pb-28 bg-linear-to-b from-(--bg-gradient-from) to-(--bg-gradient-to) text-foreground">
       {/* Top Header / Timer Bar */}
       <div className="flex flex-wrap w-full min-h-10 py-1 justify-center gap-2 sm:gap-6 rounded-md items-center text-xs sm:text-sm text-center">
         {isDraftCompleted ? (
-          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-medium">
-            <CheckCircle2 className="size-4 text-emerald-400" />
+          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 font-medium">
+            <CheckCircle2 className="size-4 text-emerald-500 dark:text-emerald-400" />
             <span>{draftYear} Draft Complete</span>
           </div>
         ) : (
           <>
-            <p className="font-medium text-stone-200">
+            <p className="font-medium text-muted-foreground">
               {draftYear} Draft Start:{" "}
               {userDraftDetails.draftStart ? userDraftDetails.draftStart.toDateString() : "TBD"} @{" "}
               {userDraftDetails.draftTime || "TBD"}
@@ -76,8 +76,8 @@ export default function DraftPage() {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
             </span>
-            <span className="text-emerald-200 truncate">
-              On Clock: <strong className="text-white font-semibold">{currentPick.team.name}</strong> (#{currentPick.draft_pick.pickNumber})
+            <span className="text-emerald-700 dark:text-emerald-200 truncate">
+              On Clock: <strong className="text-foreground font-semibold">{currentPick.team.name}</strong> (#{currentPick.draft_pick.pickNumber})
             </span>
           </div>
           <PickCountdownTimer targetDate={currentPick.draft_pick.clockEndsAt} />
@@ -85,24 +85,24 @@ export default function DraftPage() {
       )}
 
       {/* Picks Banner / Draft Order */}
-      <div className="flex items-center bg-white/5 backdrop-blur-md rounded-lg border border-white/10 px-2 py-1">
-        <div className="flex flex-col border-r border-white/15 justify-center text-xs md:text-sm pr-2 text-stone-400">
+      <div className="flex items-center bg-card/60 dark:bg-white/5 backdrop-blur-md rounded-lg border border-border/40 dark:border-white/10 px-2 py-1">
+        <div className="flex flex-col border-r border-border/40 dark:border-white/15 justify-center text-xs md:text-sm pr-2 text-muted-foreground">
           <p className="p-1 rotate-270 uppercase tracking-widest font-semibold">Picks</p>
         </div>
         <div className="flex grow h-16 p-2 items-center overflow-hidden">
           <ScrollArea className="w-full whitespace-nowrap overflow-x-auto">
             <div>
-              <Suspense fallback={<div className="text-xs text-stone-400">Loading picks...</div>}>
+              <Suspense fallback={<div className="text-xs text-muted-foreground">Loading picks...</div>}>
                 {isDraftCompleted ? (
-                  <div className="flex items-center gap-2 text-emerald-400 text-sm font-medium pl-3 h-full">
-                    <CheckCircle2 className="size-4 shrink-0 text-emerald-400" />
+                  <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-sm font-medium pl-3 h-full">
+                    <CheckCircle2 className="size-4 shrink-0 text-emerald-500 dark:text-emerald-400" />
                     <span>The {draftYear} Draft is complete! All picks have been made.</span>
                   </div>
                 ) : draftPicks && draftPicks.length > 0 ? (
                   <DraftQueueList draftQueue={draftPicks} />
                 ) : (
-                  <div className="flex items-center gap-2 text-stone-300 text-sm pl-3 h-full">
-                    <Clock className="size-4 shrink-0 text-amber-400" />
+                  <div className="flex items-center gap-2 text-muted-foreground text-sm pl-3 h-full">
+                    <Clock className="size-4 shrink-0 text-amber-500 dark:text-amber-400" />
                     <span>The {draftYear} Draft has not started yet. Draft order has not been established.</span>
                   </div>
                 )}
@@ -126,13 +126,13 @@ export default function DraftPage() {
       </div>
 
       <div className="flex flex-col grow gap-4">
-        <Suspense fallback={<div className="w-full h-full p-8 text-center text-stone-400">Loading draft board...</div>}>
+        <Suspense fallback={<div className="w-full h-full p-8 text-center text-muted-foreground">Loading draft board...</div>}>
           <DraftDataTable data={draftablePlayers} draftId={draftId} />
         </Suspense>
       </div>
-      <div className="flex fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 max-w-[calc(100%-2rem)] sm:max-w-fit mx-auto inset-x-0 bg-slate-950/90 backdrop-blur-md border border-white/20 rounded-full justify-center items-center shadow-2xl py-1 px-3 sm:px-4 gap-1 sm:gap-2">
+      <div className="flex fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 max-w-[calc(100%-2rem)] sm:max-w-fit mx-auto inset-x-0 bg-card/90 dark:bg-slate-950/90 backdrop-blur-md border border-border/50 dark:border-white/20 rounded-full justify-center items-center shadow-2xl py-1 px-3 sm:px-4 gap-1 sm:gap-2 text-foreground">
         <div>
-          <Suspense fallback={<button className="px-4 py-2 text-sm text-stone-300">Queue</button>}>
+          <Suspense fallback={<button className="px-4 py-2 text-sm text-muted-foreground">Queue</button>}>
             <QueueDrawer draftId={draftId} />
           </Suspense>
         </div>
@@ -140,7 +140,7 @@ export default function DraftPage() {
           <WriteInDialog />
         </div>
         <div>
-          <Suspense fallback={<button className="px-4 py-2 text-sm text-stone-300">History</button>}>
+          <Suspense fallback={<button className="px-4 py-2 text-sm text-muted-foreground">History</button>}>
             <DraftHistoryDialog draftId={draftId} />
           </Suspense>
         </div>

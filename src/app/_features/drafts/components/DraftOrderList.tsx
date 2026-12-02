@@ -48,14 +48,14 @@ export default function DraftOrderList({
               <Button size="sm" variant="outline" className="h-7 text-xs border-white/15">
                 Edit
               </Button>
-              <span className="font-semibold text-xs px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">
+              <span className="font-semibold text-xs px-2 py-0.5 rounded bg-sky-500/20 text-sky-600 dark:text-sky-300 border border-sky-500/30">
                 #{draftPick.draft_pick.pickNumber}
               </span>
-              <p className="text-sm font-medium text-white">{draftPick.team.name}</p>
+              <p className="text-sm font-medium text-foreground">{draftPick.team.name}</p>
               {draftPick.team.autoDraftEnabled && (
                 <span
                   title="Auto-Draft Enabled"
-                  className="text-amber-400 text-xs font-semibold px-1.5 py-0.5 rounded bg-amber-400/10 border border-amber-400/20"
+                  className="text-amber-600 dark:text-amber-400 text-xs font-semibold px-1.5 py-0.5 rounded bg-amber-400/10 border border-amber-400/20"
                 >
                   ⚡ Auto
                 </span>

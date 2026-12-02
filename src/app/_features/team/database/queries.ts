@@ -1,8 +1,8 @@
 import "server-only";
 import { db } from "~/server/db";
-import { teams, players, pros, settings} from "~/server/db/schema";
+import { teams, players, pros } from "~/server/db/schema";
 import { eq, and, isNull, asc } from "drizzle-orm";
-import { TeamSettings } from "../utils/team";
+import { type TeamSettings } from "../utils/team";
 
 export async function updateTeamSettings(
   teamData: TeamSettings,

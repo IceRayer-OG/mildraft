@@ -70,7 +70,7 @@ export async function dropPlayerFromMyTeamUseCase(playerId: number) {
 }
 
 export async function getLeagueTeamsUseCase() {
-    const user = await checkAuthentication();
+    await checkAuthentication();
     // DB Call to get all teams
     const allTeams = await getAllTeamsInLeague();
     // Check if the query was successful

@@ -90,7 +90,7 @@ const RowDragHandleCell = ({ rowId }: { rowId: string }) => {
       {...attributes}
       {...listeners}
       type="button"
-      className="p-1.5 touch-none rounded text-stone-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-grab active:cursor-grabbing"
+      className="p-1.5 touch-none rounded text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all cursor-grab active:cursor-grabbing"
       aria-label="Drag to reorder player"
     >
       <GripVerticalIcon className="size-4" />
@@ -121,10 +121,10 @@ const DraggableRow = ({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "border-b border-white/5 transition-colors",
+        "border-b border-border/20 dark:border-white/5 transition-colors",
         isDragging
-          ? "bg-slate-900/90 shadow-2xl ring-1 ring-sky-500/50"
-          : "hover:bg-white/5",
+          ? "bg-card dark:bg-slate-900/90 shadow-2xl ring-1 ring-sky-500/50"
+          : "hover:bg-accent/50 dark:hover:bg-white/5",
       )}
     >
       {row.getVisibleCells().map((cell) => {
@@ -271,49 +271,49 @@ export function QueueDataTable({
         columnHelper.accessor("playerName", {
           header: "Player Name",
           cell: ({ row }) => (
-            <span className="font-semibold text-white">{row.original.playerName}</span>
+            <span className="font-semibold text-foreground">{row.original.playerName}</span>
           ),
         }),
         columnHelper.accessor("position", {
           header: "Position",
           cell: ({ row }) => (
-            <span className="text-stone-300">{row.original.position?.join(", ")}</span>
+            <span className="text-muted-foreground">{row.original.position?.join(", ")}</span>
           ),
         }),
         columnHelper.accessor("team", {
           header: "Team",
           cell: ({ row }) => (
-            <span className="text-stone-300">{row.original.team}</span>
+            <span className="text-muted-foreground">{row.original.team}</span>
           ),
         }),
         columnHelper.accessor("age", {
           header: "Age",
           cell: ({ row }) => (
-            <span className="text-stone-300">{row.original.age}</span>
+            <span className="text-muted-foreground">{row.original.age}</span>
           ),
         }),
         columnHelper.accessor("height", {
           header: "Height",
           cell: ({ row }) => (
-            <span className="text-stone-300">{row.original.height}</span>
+            <span className="text-muted-foreground">{row.original.height}</span>
           ),
         }),
         columnHelper.accessor("weight", {
           header: "Weight",
           cell: ({ row }) => (
-            <span className="text-stone-300">{row.original.weight}</span>
+            <span className="text-muted-foreground">{row.original.weight}</span>
           ),
         }),
         columnHelper.accessor("throws", {
           header: "Throws",
           cell: ({ row }) => (
-            <span className="text-stone-300">{row.original.throws}</span>
+            <span className="text-muted-foreground">{row.original.throws}</span>
           ),
         }),
         columnHelper.accessor("bats", {
           header: "Bats",
           cell: ({ row }) => (
-            <span className="text-stone-300">{row.original.bats}</span>
+            <span className="text-muted-foreground">{row.original.bats}</span>
           ),
         }),
         columnHelper.display({
@@ -332,7 +332,7 @@ export function QueueDataTable({
                     size="icon"
                     disabled={index === 0}
                     onClick={() => movePlayer(index, -1)}
-                    className="h-7 w-7 p-0 text-stone-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                    className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground disabled:opacity-30 cursor-pointer"
                     title="Move Up"
                   >
                     <ChevronUp className="size-3.5" />
@@ -342,7 +342,7 @@ export function QueueDataTable({
                     size="icon"
                     disabled={index === data.length - 1}
                     onClick={() => movePlayer(index, 1)}
-                    className="h-7 w-7 p-0 text-stone-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                    className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground disabled:opacity-30 cursor-pointer"
                     title="Move Down"
                   >
                     <ChevronDown className="size-3.5" />
@@ -351,29 +351,29 @@ export function QueueDataTable({
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="h-8 w-8 p-0 hover:bg-white/10 text-stone-300 hover:text-white cursor-pointer">
+                    <Button variant="ghost" className="h-8 w-8 p-0 hover:bg-black/5 dark:hover:bg-white/10 text-muted-foreground hover:text-foreground cursor-pointer">
                       <span className="sr-only">Open menu</span>
                       <MoreHorizontal className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent className="bg-slate-900 border border-white/15 text-white shadow-xl min-w-[130px]" align="end">
+                  <DropdownMenuContent className="bg-popover border border-border dark:border-white/15 text-popover-foreground shadow-xl min-w-[130px]" align="end">
                     <DropdownMenuItem
                       onClick={() => moveToTop(index)}
                       disabled={index === 0}
-                      className="cursor-pointer hover:bg-white/10 focus:bg-white/10 text-sky-300"
+                      className="cursor-pointer hover:bg-accent dark:hover:bg-white/10 focus:bg-accent text-sky-600 dark:text-sky-300"
                     >
                       <ArrowUpToLine className="size-3.5 mr-1.5" />
                       Move to Top
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setConfirmDraftPlayer(player)}
-                      className="cursor-pointer hover:bg-emerald-500/20 focus:bg-emerald-500/20 text-emerald-300 font-medium"
+                      className="cursor-pointer hover:bg-emerald-500/20 focus:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 font-medium"
                     >
                       Draft Now
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => removePlayerFromQueue(player)}
-                      className="cursor-pointer hover:bg-rose-500/20 focus:bg-rose-500/20 text-rose-300"
+                      className="cursor-pointer hover:bg-rose-500/20 focus:bg-rose-500/20 text-rose-600 dark:text-rose-300"
                     >
                       Remove
                     </DropdownMenuItem>
@@ -428,19 +428,19 @@ export function QueueDataTable({
       sensors={sensors}
     >
       <table.AppTable>
-        <div className="rounded-xl border border-white/10 bg-slate-950/60 overflow-hidden shadow-lg backdrop-blur-md">
+        <div className="rounded-xl border border-border/40 dark:border-white/10 bg-card/75 dark:bg-slate-950/60 overflow-hidden shadow-lg backdrop-blur-md">
           <div className="overflow-x-auto w-full">
             <Table>
-              <TableHeader className="bg-slate-900/90 border-b border-white/15">
+              <TableHeader className="bg-card/90 dark:bg-slate-900/90 border-b border-border/40 dark:border-white/15">
                 {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id} className="border-b border-white/15 hover:bg-transparent">
+                  <TableRow key={headerGroup.id} className="border-b border-border/40 dark:border-white/15 hover:bg-transparent">
                     {headerGroup.headers.map((header) => {
                       const isSecondary = SECONDARY_QUEUE_COLUMNS.has(header.column.id);
                       return (
                         <TableHead
                           key={header.id}
                           className={cn(
-                            "text-stone-300 font-semibold text-xs py-3",
+                            "text-muted-foreground font-semibold text-xs py-3",
                             isSecondary && "hidden md:table-cell",
                           )}
                         >
@@ -471,12 +471,12 @@ export function QueueDataTable({
                         colSpan={queueColumns.length}
                         className="h-44 text-center"
                       >
-                        <div className="flex flex-col items-center justify-center gap-2 text-stone-400">
-                          <div className="rounded-full bg-white/5 p-3 border border-white/10">
-                            <ListOrdered className="size-6 text-stone-300" />
+                        <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                          <div className="rounded-full bg-accent/60 dark:bg-white/5 p-3 border border-border/40 dark:border-white/10">
+                            <ListOrdered className="size-6 text-muted-foreground" />
                           </div>
-                          <p className="font-semibold text-sm text-stone-200">Your Queue is Empty</p>
-                          <p className="text-xs text-stone-400 max-w-sm">
+                          <p className="font-semibold text-sm text-foreground">Your Queue is Empty</p>
+                          <p className="text-xs text-muted-foreground max-w-sm">
                             Add prospects from the draft board to build your custom priority list and enable automated drafting.
                           </p>
                         </div>
@@ -495,14 +495,14 @@ export function QueueDataTable({
         open={Boolean(confirmDraftPlayer)}
         onOpenChange={(open) => !open && setConfirmDraftPlayer(null)}
       >
-        <AlertDialogContent className="bg-slate-950 border border-white/20 text-white max-w-sm sm:max-w-md">
+        <AlertDialogContent className="bg-card dark:bg-slate-950 border border-border dark:border-white/20 text-card-foreground dark:text-white max-w-sm sm:max-w-md shadow-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-lg font-bold">
               Confirm Draft Selection
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-stone-300 text-sm">
+            <AlertDialogDescription className="text-muted-foreground text-sm">
               Are you sure you want to draft{" "}
-              <strong className="text-white font-semibold">
+              <strong className="text-foreground font-semibold">
                 {confirmDraftPlayer?.playerName}
               </strong>
               {confirmDraftPlayer?.position && confirmDraftPlayer.position.length > 0
@@ -511,7 +511,7 @@ export function QueueDataTable({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-row justify-end gap-2 mt-2">
-            <AlertDialogCancel className="border-white/20 bg-white/5 hover:bg-white/10 text-white cursor-pointer mt-0">
+            <AlertDialogCancel className="border-border dark:border-white/20 bg-card/60 dark:bg-white/5 hover:bg-accent dark:hover:bg-white/10 text-foreground dark:text-white cursor-pointer mt-0">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction

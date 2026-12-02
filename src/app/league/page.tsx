@@ -1,6 +1,6 @@
 // React
 import Image from "next/image";
-import { Suspense, use } from "react";
+import { Suspense } from "react";
 
 // UI Elements
 import { Separator } from "~/_components/ui/separator";
@@ -60,7 +60,7 @@ export default async function LeaguePage(props: LeaguePageProps) {
   const isCommissioner = await isCommissionerUser();
 
   return (
-    <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-linear-to-b from-[#12026d] to-[#15162c] p-3 sm:p-4 text-white">
+    <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-linear-to-b from-(--bg-gradient-from) to-(--bg-gradient-to) p-3 sm:p-4 text-foreground">
       <div className="flex flex-col sm:flex-row min-h-16 items-start sm:items-center justify-between gap-3 pb-2">
         <div>
           <p className="text-xl font-semibold md:text-4xl tracking-tight">
@@ -69,7 +69,7 @@ export default async function LeaguePage(props: LeaguePageProps) {
         </div>
         <div className="flex items-center gap-2 self-end sm:self-auto shrink-0 pr-1 sm:pr-4">
           {isCommissioner && (
-            <Suspense fallback={<Skeleton className="h-4 w-20 bg-slate-800" />}>
+            <Suspense fallback={<Skeleton className="h-4 w-20 bg-muted" />}>
               <SettingDialog />
             </Suspense>
           )}
@@ -78,7 +78,7 @@ export default async function LeaguePage(props: LeaguePageProps) {
             width={48}
             height={48}
             alt="Avatar"
-            className="size-10 sm:size-12 rounded-full object-cover border border-white/20"
+            className="size-10 sm:size-12 rounded-full object-cover border border-border/40 dark:border-white/20"
           />
         </div>
       </div>
@@ -108,7 +108,7 @@ export default async function LeaguePage(props: LeaguePageProps) {
             <div>
               <p className="text-xl md:text-3xl font-semibold">Draft Results</p>
               {selectedDraft?.draftYear && (
-                <p className="text-xs text-stone-400">
+                <p className="text-xs text-muted-foreground">
                   Viewing {selectedDraft.draftYear} Draft
                 </p>
               )}
@@ -127,10 +127,10 @@ export default async function LeaguePage(props: LeaguePageProps) {
                 key={selectedDraftId}
                 fallback={
                   <div>
-                    <Skeleton className="h-31.25 w-62.5 rounded-xl bg-slate-800" />
+                    <Skeleton className="h-31.25 w-62.5 rounded-xl bg-muted" />
                     <div className="space-y-2">
-                      <Skeleton className="h-4 w-62.5 bg-slate-800" />
-                      <Skeleton className="h-4 w-50 bg-slate-800" />
+                      <Skeleton className="h-4 w-62.5 bg-muted" />
+                      <Skeleton className="h-4 w-50 bg-muted" />
                     </div>
                   </div>
                 }
