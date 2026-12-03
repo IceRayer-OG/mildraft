@@ -1,133 +1,247 @@
-// next imports
+import { eq } from "drizzle-orm";
+
 import { calculateDeadline, getEffectiveStartTime } from "~/lib/date-utils";
+import { db } from "~/server/db";
+import { drafts } from "~/server/db/schema";
 import { inngest } from "./client";
 
-// Database Queries
 import { getDraftSettings } from "~/app/_features/leagues/database/queries";
 import { getPickWithTeamDetails } from "~/app/_features/drafts/database/draftPickQueries";
+import { requireActiveDraftId } from "~/app/_features/drafts/database/queries";
 import { getTopQueuedPlayer } from "~/app/_features/drafts/database/queueQueries";
 
-// Use Cases
-import { 
-  markDraftPickOverdueUseCase, 
+import {
+  markDraftPickOverdueUseCase,
   startDraftPickClockUseCase,
-  getNextDraftPickUseCase, 
+  getNextDraftPickUseCase,
   getCurrentDraftPickUseCase,
   getFirstDraftPickUseCase,
   executeAutoDraftPickUseCase,
 } from "~/app/_features/drafts/use_cases/draftUseCases";
-import { sendDraftStartEmail, sendPickDeadlineEmail, sendPickTimeoutEmail } from "~/app/_features/emails/use_cases/sendUseCases";
-
-//Types
-import { type DraftStartData } from "~/app/_features/emails/utils/emails";
+import {
+  sendDraftStartEmail,
+  sendPickDeadlineEmail,
+  sendPickTimeoutEmail,
+} from "~/app/_features/emails/use_cases/sendUseCases";
 
 export const draftStart = inngest.createFunction(
-  { id: "draft-start",
-    cancelOn: [{
-      event: "draft/draftStart.changed",
-      match: "data.draftId"
-    }]
-   },
+  {
+    id: "draft-start",
+    concurrency: {
+      key: "event.data.draftId",
+      limit: 1,
+    },
+    cancelOn: [
+      {
+        event: "draft/draftStart.changed",
+        match: "data.draftId",
+      },
+    ],
+  },
   { event: "draft/draft.start" },
   async ({ event, step }) => {
     await step.sleepUntil("wait-for-draft-start", event.data.draftStart);
 
-    const firstPick = await step.run("getting-first-pick", async () => {
-      const firstPickData = await getFirstDraftPickUseCase(event.data.draftId ?? 2);
+    const startContext = await step.run("getting-first-pick", async () => {
+      const leagueId = event.data.leagueId ?? 1;
+      const draftId =
+        event.data.draftId ?? (await requireActiveDraftId(leagueId));
+
+      await db
+        .update(drafts)
+        .set({ status: "in_progress" })
+        .where(eq(drafts.id, draftId));
+
+      const firstPickData = await getFirstDraftPickUseCase(draftId);
       if (!firstPickData) throw new Error("No first Pick");
-      return firstPickData;
+
+      return {
+        draftId,
+        leagueId,
+        firstPick: firstPickData,
+      };
     });
 
-    await step.run("start-the-clock", async () => {
-      await inngest.send({
-        name: "draft/turn.started",
-        data: { pickId: firstPick.pickId, draftId: event.data.draftId ?? 2 },
-      });
-      if (firstPick.teamName) {
-        await sendDraftStartEmail(firstPick.teamName);
-      }
+    await step.sendEvent("start-first-turn", {
+      name: "draft/turn.started",
+      data: {
+        pickId: startContext.firstPick.pickId,
+        draftId: startContext.draftId,
+        leagueId: startContext.leagueId,
+        turnToken: `start-${startContext.draftId}-${startContext.firstPick.pickId}`,
+      },
     });
-    
+
+    if (startContext.firstPick.teamName) {
+      const firstTeamName = startContext.firstPick.teamName;
+      await step.run("send-draft-start-email", async () => {
+        await sendDraftStartEmail(firstTeamName);
+      });
+    }
+
     return { message: `Draft started for ${event.data.leagueName}!` };
-  }
+  },
 );
 
 export const handlePickTimer = inngest.createFunction(
   {
     id: "pick-timer",
-    idempotency: "event.data.pickId",
-    cancelOn: [{ 
-      event: "draft/pick.submitted", 
-      match: "data.pickId" 
-    }],
+    idempotency: 'String(event.data.pickId) + "-" + String(event.data.turnToken)',
+    concurrency: {
+      key: "event.data.draftId",
+      limit: 1,
+    },
+    cancelOn: [
+      {
+        event: "draft/pick.submitted",
+        match: "data.pickId",
+      },
+    ],
   },
   { event: "draft/turn.started" },
   async ({ event, step }) => {
-    const { pickId, draftId } = event.data;
+    const { pickId } = event.data;
 
-    const pickDeadline = await step.run("initialize-clock", async () => {
-      const draft = await getDraftSettings({ leagueId: 1, draftId: 2 });
+    const clockInit = await step.run("initialize-clock", async () => {
+      const pick = await getPickWithTeamDetails(pickId);
+      const resolvedLeagueId = pick?.leagueId ?? event.data.leagueId ?? 1;
+      const resolvedDraftId =
+        pick?.draftId ??
+        event.data.draftId ??
+        (await requireActiveDraftId(resolvedLeagueId));
+
+      if (!pick || pick.pickMade) {
+        return {
+          alreadyPicked: true as const,
+          deadline: null,
+          draftId: resolvedDraftId,
+          leagueId: resolvedLeagueId,
+          instantAutoDraftEligible: false,
+        };
+      }
+
+      const draft = await getDraftSettings({
+        leagueId: resolvedLeagueId,
+        draftId: resolvedDraftId,
+      });
       const durationHours = draft.pickDuration ?? 1;
+      const leagueTimezone = draft.timezone || "America/Los_Angeles";
 
       let pickStart = new Date();
       let deadline: Date;
 
-      if (draft.draftPauseEnabled && draft.draftPauseStartTime && draft.draftPauseEndTime) {
-        const pauseHour = Number(draft.draftPauseStartTime.toString().split(":")[0]);
-        const resumeHour = Number(draft.draftPauseEndTime.toString().split(":")[0]);
+      if (
+        draft.draftPauseEnabled &&
+        draft.draftPauseStartTime &&
+        draft.draftPauseEndTime
+      ) {
+        const pauseHour = Number(
+          draft.draftPauseStartTime.toString().split(":")[0],
+        );
+        const resumeHour = Number(
+          draft.draftPauseEndTime.toString().split(":")[0],
+        );
 
-        pickStart = getEffectiveStartTime(pickStart, pauseHour, resumeHour, "America/Los_Angeles");
-        deadline = calculateDeadline(pickStart, durationHours, pauseHour, resumeHour, "America/Los_Angeles");
+        pickStart = getEffectiveStartTime(
+          pickStart,
+          pauseHour,
+          resumeHour,
+          leagueTimezone,
+        );
+        deadline = calculateDeadline(
+          pickStart,
+          durationHours,
+          pauseHour,
+          resumeHour,
+          leagueTimezone,
+        );
       } else {
-        deadline = new Date(pickStart.getTime() + durationHours * 60 * 60 * 1000);
+        deadline = new Date(
+          pickStart.getTime() + durationHours * 60 * 60 * 1000,
+        );
       }
 
-      const updated = await startDraftPickClockUseCase(pickId, pickStart, deadline);
-      return updated;
-    });
+      const updatedDeadline = await startDraftPickClockUseCase(
+        pickId,
+        pickStart,
+        deadline,
+        resolvedDraftId,
+      );
 
-    // Check if team is eligible for instant auto-draft
-    const autoDraftCheck = await step.run("check-instant-autodraft", async () => {
-      const pick = await getPickWithTeamDetails(pickId);
+      let instantAutoDraftEligible = false;
       if (
-        pick?.autoDraftEnabled &&
+        pick.autoDraftEnabled &&
         (pick.autoDraftMode === "instant" || !pick.autoDraftMode) &&
         pick.ownerId
       ) {
         const topQueued = await getTopQueuedPlayer(
           pick.ownerId,
-          pick.draftId ?? draftId ?? 2,
+          resolvedDraftId,
         );
-        if (topQueued) {
-          return { eligible: true, playerName: topQueued.playerName };
-        }
+        instantAutoDraftEligible = Boolean(topQueued);
       }
-      return { eligible: false };
-    });
-
-    if (autoDraftCheck.eligible) {
-      // 10-second buffer before auto-drafting to allow UI settlement
-      await step.sleep("instant-autodraft-buffer", "10s");
-
-      const autoPickResult = await step.run("execute-instant-autodraft", async () => {
-        return await executeAutoDraftPickUseCase({
-          pickId,
-          draftId: draftId ?? 2,
-        });
-      });
 
       return {
-        message: "Instant auto-draft completed",
-        result: autoPickResult,
+        alreadyPicked: false as const,
+        deadline: new Date(updatedDeadline).toISOString(),
+        draftId: resolvedDraftId,
+        leagueId: resolvedLeagueId,
+        instantAutoDraftEligible,
       };
+    });
+
+    if (clockInit.alreadyPicked || !clockInit.deadline) {
+      return { message: "Pick was already completed before timer initialized" };
+    }
+
+    if (clockInit.instantAutoDraftEligible) {
+      await step.sleep("instant-autodraft-buffer", "10s");
+
+      const autoPickResult = await step.run(
+        "execute-instant-autodraft",
+        async () => {
+          return executeAutoDraftPickUseCase({
+            pickId,
+            draftId: clockInit.draftId,
+            skipCancelEvent: true,
+            skipTurnAdvanceEvent: true,
+          });
+        },
+      );
+
+      if (autoPickResult.status === "Success") {
+        if (autoPickResult.nextPickId != null) {
+          await step.sendEvent("advance-after-instant-autodraft", {
+            name: "draft/turn.started",
+            data: {
+              pickId: autoPickResult.nextPickId,
+              draftId: clockInit.draftId,
+              leagueId: clockInit.leagueId,
+              turnToken: `auto-${clockInit.draftId}-${autoPickResult.nextPickId}-${Date.now()}`,
+            },
+          });
+        }
+
+        return {
+          message: "Instant auto-draft completed",
+          result: autoPickResult,
+        };
+      }
+
+      if (autoPickResult.status === "AlreadyPicked") {
+        return {
+          message: "Pick completed manually during auto-draft buffer",
+          result: autoPickResult,
+        };
+      }
+      // Otherwise (e.g. NoQueuedPlayer / Error), fall through to standard deadline timer so clock never stalls.
     }
 
     const pickReminder = await step.run("generate-reminder-time", async () => {
-      const pickDate = new Date(pickDeadline);
+      const pickDate = new Date(clockInit.deadline);
       const reminderTime = new Date(pickDate.getTime() - 60 * 60 * 1000);
       const now = new Date();
 
-      // Only schedule a 1-hour reminder if the reminder time is in the future
       if (reminderTime.getTime() > now.getTime()) {
         return reminderTime.toISOString();
       }
@@ -135,67 +249,108 @@ export const handlePickTimer = inngest.createFunction(
     });
 
     if (pickReminder) {
-      // One hour email reminder using inngest timer function
       await step.sleepUntil("pick-deadline-reminder", pickReminder);
 
       await step.run("send-pick-reminder-email", async () => {
-        const currentPick = (await getCurrentDraftPickUseCase()) as DraftStartData;
-        if (currentPick?.team?.name) {
-          await sendPickDeadlineEmail(currentPick.team.name);
+        const currentPick = await getCurrentDraftPickUseCase(clockInit.draftId);
+        if (
+          currentPick?.draft_pick?.id === pickId &&
+          currentPick.team?.name
+        ) {
+          await sendPickDeadlineEmail(
+            currentPick.team.name,
+            clockInit.draftId,
+          );
         }
       });
     }
 
-    await step.sleepUntil("wait-for-pick-deadline", pickDeadline);
+    await step.sleepUntil("wait-for-pick-deadline", clockInit.deadline);
 
-    await step.run("process-timeout", async () => {
+    const timeoutState = await step.run("process-timeout-state", async () => {
       const pick = await getPickWithTeamDetails(pickId);
-      let autoDraftHandled = false;
+      if (!pick || pick.pickMade) {
+        return {
+          alreadyPicked: true,
+          autoDraftHandled: false,
+          nextPickId: null as number | null,
+          emailProps: null,
+        };
+      }
 
-      // Safety Net: if auto-draft is enabled and there is a queued player, auto-pick instead of skipping
-      if (pick?.autoDraftEnabled && pick.ownerId) {
-        const topQueued = await getTopQueuedPlayer(
-          pick.ownerId,
-          pick.draftId ?? draftId ?? 2,
-        );
-        if (topQueued) {
-          const autoPickResult = await executeAutoDraftPickUseCase({
-            pickId,
-            draftId: draftId ?? 2,
-          });
-          if (autoPickResult.status === "Success") {
-            autoDraftHandled = true;
-            console.log(
-              `LOG: Safety net auto-draft executed successfully for ${pick.teamName}`,
-            );
-          }
+      if (pick.autoDraftEnabled && pick.ownerId) {
+        const autoPickResult = await executeAutoDraftPickUseCase({
+          pickId,
+          draftId: clockInit.draftId,
+          skipCancelEvent: true,
+          skipTurnAdvanceEvent: true,
+        });
+        if (autoPickResult.status === "Success") {
+          return {
+            alreadyPicked: false,
+            autoDraftHandled: true,
+            nextPickId: autoPickResult.nextPickId ?? null,
+            emailProps: null,
+          };
+        }
+        if (autoPickResult.status === "AlreadyPicked") {
+          return {
+            alreadyPicked: true,
+            autoDraftHandled: false,
+            nextPickId: null as number | null,
+            emailProps: null,
+          };
         }
       }
 
-      if (!autoDraftHandled) {
-        const timedOutPick = await markDraftPickOverdueUseCase(pickId);
-        const [nextPick] = await getNextDraftPickUseCase(2);
+      const timedOutPick = await markDraftPickOverdueUseCase(
+        pickId,
+        clockInit.draftId,
+      );
+      const [nextPick] = await getNextDraftPickUseCase(clockInit.draftId);
 
-        const emailProps = {
+      return {
+        alreadyPicked: false,
+        autoDraftHandled: false,
+        nextPickId: nextPick?.pickId ?? null,
+        emailProps: {
           pickNumber: timedOutPick?.pickNumber ?? 0,
           teamName: timedOutPick?.teamName ?? "Unknown Team",
           pickingTeam: nextPick?.teamName ?? "None (Draft Complete)",
-        };
-
-        const email = await sendPickTimeoutEmail(emailProps);
-        console.log("LOG: Pick timeout email sent with response:", email.data);
-        if (email.error != null) {
-          console.log("Debug: Pick timeout email error:", email.error);
-        }
-
-        if (nextPick?.pickId != null) {
-          await inngest.send({
-            name: "draft/turn.started",
-            data: { pickId: nextPick.pickId, draftId },
-          });
-        }
-      }
+        },
+      };
     });
-  }
-);
 
+    if (
+      !timeoutState.alreadyPicked &&
+      !timeoutState.autoDraftHandled &&
+      timeoutState.emailProps
+    ) {
+      const emailPayload = timeoutState.emailProps;
+      await step.run("send-timeout-email", async () => {
+        const email = await sendPickTimeoutEmail(emailPayload);
+        if (email.error != null) {
+          console.error("Pick timeout email error:", email.error);
+        }
+      });
+    }
+
+    if (timeoutState.nextPickId != null) {
+      await step.sendEvent("advance-next-turn", {
+        name: "draft/turn.started",
+        data: {
+          pickId: timeoutState.nextPickId,
+          draftId: clockInit.draftId,
+          leagueId: clockInit.leagueId,
+          turnToken: `timeout-${clockInit.draftId}-${timeoutState.nextPickId}-${Date.now()}`,
+        },
+      });
+    }
+
+    return {
+      message: timeoutState.autoDraftHandled
+        ? "Safety-net auto-draft completed"
+        : "Pick deadline processed",
+    };
+  },
+);

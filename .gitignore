@@ -47,3 +47,4 @@ yarn-error.log*
 
 # working files
 /_components/working
+.env*

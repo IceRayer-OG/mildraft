@@ -1,11 +1,11 @@
+import "server-only";
 import {
   type LeagueSettings,
   type DraftSettings,
   type TeamSettings,
   type LeagueData,
 } from "../utils/settings";
-import { auth } from "@clerk/nextjs/server";
-import { checkCommissionerAuthorization } from "~/lib/auth";
+import { checkCommissionerAuthorization, requireAuth } from "~/lib/auth";
 import {
   updateLeagueSettings,
   updateDraftSettings,
@@ -24,15 +24,8 @@ import { inngest } from "~/inngest/client";
 
 // import database functions here
 
-async function checkAuthorization() {
-  // Authorization
-  const user = await auth();
-  if (!user.userId) throw new Error("Not logged in");
-  return user;
-}
-
 export async function getLeagueSettingsUseCase(leagueData: LeagueData) {
-  await checkAuthorization();
+  await requireAuth();
 
   // Fetch league settings from the database
   try {
@@ -83,7 +76,7 @@ export async function getDraftSettingsUseCase(leagueData: LeagueData) {
     const settings = await getDraftSettings(leagueData);
 
     const { dateStr: localStartDate, timeStr: localStartTime } =
-      await formatDateToLeagueTimezone(settings.draftStart);
+      await formatDateToLeagueTimezone(settings.draftStart, settings.timezone);
 
     settings.draftStart = new Date(localStartDate);
     settings.draftTime = localStartTime;
@@ -180,25 +173,33 @@ export async function updateDraftSettingsUseCase(
 
   if (response.status === "success") {
     const startDate = response.data.draftStart.toISOString();
-    
-    // console.log("DEBUG: Sending to Inngest ->", response.data.draftStart, "as ISO String:", startDate);
+    const leagueInfo = await getLeagueSettings(leagueData).catch(() => ({
+      abbreviation: "SVBB",
+    }));
 
     await inngest.send({
       name: "draft/draftStart.changed",
-      data: { draftId: 2 },
+      data: { draftId: leagueData.draftId, leagueId: leagueData.leagueId },
     });
 
-    await inngest.send({
-      name: "draft/draft.start",
-      data: { draftStart: startDate, draftId: 2, leagueName: "SVBB" },
-    });
+    if (draftData.draftEnabled) {
+      await inngest.send({
+        name: "draft/draft.start",
+        data: {
+          draftStart: startDate,
+          draftId: leagueData.draftId,
+          leagueId: leagueData.leagueId,
+          leagueName: leagueInfo.abbreviation || "SVBB",
+        },
+      });
+    }
   }
 
   return response;
 }
 
 export async function getTeamSettingsUseCase(leagueData: LeagueData) {
-  await checkAuthorization();
+  await requireAuth();
 
   try {
     const settings = await getLeagueTeamSettings(leagueData);

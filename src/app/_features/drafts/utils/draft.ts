@@ -58,11 +58,30 @@ export const queuePlayersSchema = z.object({
 });
 
 export const reorderQueueItemSchema = z.object({
-  playerId: z.number(),
+  playerId: z.number().int().positive(),
   rank: z.number().int().min(0),
 });
 
-export const reorderQueueSchema = z.array(reorderQueueItemSchema);
+export const reorderQueueSchema = z.array(reorderQueueItemSchema).max(500);
+
+export const playerActionInputSchema = z.object({
+  id: z.number().int().positive(),
+  playerName: z.string().trim().min(1).max(256),
+});
+
+export const writeInPlayerInputSchema = z
+  .string()
+  .trim()
+  .min(2, "Player name must be at least 2 characters")
+  .max(120, "Player name must be 120 characters or fewer");
+
+export const positiveIntSchema = z.number().int().positive();
+export const optionalPositiveIntSchema = z.number().int().positive().optional();
+
+export const autoDraftSettingsInputSchema = z.object({
+  enabled: z.boolean(),
+  mode: z.enum(["instant", "safety_net"]).optional(),
+});
 
 export const inngestPickSchema = z.object({
   pickId: z.number(),

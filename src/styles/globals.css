@@ -1,7 +1,5 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 @import "shadcn/tailwind.css";
-
-@plugin 'tailwindcss-animate';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -44,7 +42,7 @@
   --bg-gradient-from: #e8ecf8;
   --bg-gradient-to: #dbe2f4;
   --glass-surface: rgba(255, 255, 255, 0.85);
-  --glass-surface-subtle: rgba(255, 255, 255, 0.60);
+  --glass-surface-subtle: rgba(255, 255, 255, 0.6);
   --glass-surface-solid: rgba(255, 255, 255, 0.98);
   --glass-border: rgba(18, 2, 109, 0.12);
   --glass-border-subtle: rgba(18, 2, 109, 0.08);
@@ -86,22 +84,22 @@
   --sidebar-border: hsl(240 3.7% 15.9%);
   --sidebar-ring: hsl(217.2 91.2% 59.8%);
 
-  /* SV Baseball custom theme tokens - matching existing midnight aesthetic */
+  /* SV Baseball custom theme tokens */
   --bg-gradient-from: #12026d;
   --bg-gradient-to: #15162c;
   --glass-surface: rgba(2, 6, 23, 0.85);
   --glass-surface-subtle: rgba(255, 255, 255, 0.05);
   --glass-surface-solid: rgba(2, 6, 23, 0.95);
   --glass-border: rgba(255, 255, 255, 0.15);
-  --glass-border-subtle: rgba(255, 255, 255, 0.10);
+  --glass-border-subtle: rgba(255, 255, 255, 0.1);
   --glass-hover: rgba(255, 255, 255, 0.08);
-  --input-surface: rgba(0, 0, 0, 0.40);
+  --input-surface: rgba(0, 0, 0, 0.4);
 }
 
 @theme {
   --font-sans:
     var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif,
-    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
@@ -148,34 +146,39 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+
+  --color-bg-gradient-from: var(--bg-gradient-from);
+  --color-bg-gradient-to: var(--bg-gradient-to);
+  --color-glass-surface: var(--glass-surface);
+  --color-glass-surface-subtle: var(--glass-surface-subtle);
+  --color-glass-surface-solid: var(--glass-surface-solid);
+  --color-glass-border: var(--glass-border);
+  --color-glass-border-subtle: var(--glass-border-subtle);
+  --color-glass-hover: var(--glass-hover);
+  --color-input-surface: var(--input-surface);
+
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
-  /*
-  ---break---
-*/
+
   @keyframes accordion-down {
     from {
-      height: 0;}
+      height: 0;
+    }
     to {
-      height: var(--radix-accordion-content-height);}}
-  /*
-  ---break---
-*/
+      height: var(--radix-accordion-content-height);
+    }
+  }
+
   @keyframes accordion-up {
     from {
-      height: var(--radix-accordion-content-height);}
+      height: var(--radix-accordion-content-height);
+    }
     to {
-      height: 0;}}
+      height: 0;
+    }
+  }
 }
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
 @layer base {
   *,
   ::after,
@@ -184,35 +187,12 @@
   ::file-selector-button {
     border-color: var(--color-gray-200, currentcolor);
   }
-}
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
-  }
-}
-
-@layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
 }
-
-/*
-  ---break---
-*/

@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { type TeamSettings } from "../utils/team";
+
+import { teamSettingsSchema, type TeamSettings } from "../utils/team";
 import {
   updateTeamSettingsUseCase,
   getTeamSettingsUseCase,
@@ -12,15 +13,28 @@ export async function updateTeamSettingsAction(
   formData: FormData,
 ) {
   const mode = formData.get("autoDraftMode");
-  const teamData: TeamSettings = {
-    teamName: formData.get("teamName") as string,
-    teamAbbreviation: formData.get("teamAbbreviation") as string,
-    teamLogo: formData.get("teamLogo") as string,
-    autoDraftEnabled: formData.get("autoDraftEnabled") === "on", // Convert checkbox value to boolean
+  const rawLogo = formData.get("teamLogo");
+  const logoStr = typeof rawLogo === "string" && rawLogo.trim() !== "" ? rawLogo.trim() : undefined;
+
+  const rawName = formData.get("teamName");
+  const rawAbbrev = formData.get("teamAbbreviation");
+  const parsed = teamSettingsSchema.safeParse({
+    teamName: typeof rawName === "string" ? rawName : "",
+    teamAbbreviation: typeof rawAbbrev === "string" ? rawAbbrev : "",
+    teamLogo: logoStr,
+    autoDraftEnabled: formData.get("autoDraftEnabled") === "on",
     autoDraftMode: mode === "safety_net" ? "safety_net" : "instant",
-  };
-  const response = await updateTeamSettingsUseCase(teamData);
-  revalidatePath("/team"); // Revalidate the path to reflect changes
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Invalid team settings.",
+      data: previousState.data,
+    };
+  }
+
+  const response = await updateTeamSettingsUseCase(parsed.data);
   revalidatePath("/league/team");
   revalidatePath("/league/draft");
   return response;
@@ -28,11 +42,9 @@ export async function updateTeamSettingsAction(
 
 export async function getTeamSettingsAction() {
   try {
-    // Fetch team settings from the use case
-    const teamSettings = await getTeamSettingsUseCase();
-    return teamSettings;
+    return await getTeamSettingsUseCase();
   } catch (error) {
     console.error("Failed to fetch team settings:", error);
-    throw error; // Re-throw the error for further handling if needed
+    throw error;
   }
 }

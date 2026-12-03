@@ -12,9 +12,9 @@ import { claimTeamAction } from "../actions/teamActions";
 async function claimTeam(leagueTeam: UnclaimedTeam) {
   const response = await claimTeamAction(leagueTeam);
   if (response.status === "success") {
-    toast.error(`${response.message}`);
+    toast.success(response.message);
   } else {
-    toast.error(`Failed to claim ${leagueTeam.name}`);
+    toast.error(response.message || `Failed to claim ${leagueTeam.name}`);
   }
 }
 

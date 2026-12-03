@@ -9,14 +9,18 @@ export const teamSchema = z.object({
 });
 
 export const unclaimedTeamSchema = z.object({
-  id: z.number(),
-  name: z.string(),
+  id: z.number().int().positive(),
+  name: z.string().trim().min(1).max(256),
 });
 
 export const teamSettingsSchema = z.object({
-  teamName: z.string(),
-  teamAbbreviation: z.string(),
-  teamLogo: z.string().url("Invalid URL format").optional(),
+  teamName: z.string().trim().min(1, "Team name is required").max(256),
+  teamAbbreviation: z
+    .string()
+    .trim()
+    .min(1, "Team abbreviation is required")
+    .max(5, "Abbreviation must be 5 characters or fewer"),
+  teamLogo: z.url("Invalid URL format").optional(),
   autoDraftEnabled: z.boolean(),
   autoDraftMode: z.enum(["instant", "safety_net"]).default("instant"),
 });

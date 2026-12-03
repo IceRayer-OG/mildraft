@@ -1,23 +1,23 @@
-import { Suspense, use } from "react";
+import { auth } from "@clerk/nextjs/server";
 
-// UI Components
 import { PlayerDataTable } from "~/app/_features/players/components/player-data-table";
-
-// Server Actions
 import { getFreeAgentsAction } from "~/app/_features/players/actions/playerActions";
-import { TeamsTableLoading } from "~/app/_features/team/components/TeamsLoading";
+import { isCommissionerUser } from "~/lib/auth";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
-export default function PlayerPage() {
-  const data = use(getFreeAgentsAction());
+export default async function PlayerPage() {
+  await auth.protect();
+
+  const [data, isCommissioner] = await Promise.all([
+    getFreeAgentsAction(),
+    isCommissionerUser(),
+  ]);
 
   return (
     <div className="flex flex-col min-h-screen w-full items-center p-3 sm:p-4 pb-12 text-foreground">
       <div className="grow w-full max-w-7xl">
-        <Suspense fallback={<TeamsTableLoading />}>
-          <PlayerDataTable data={data} />
-        </Suspense>
+        <PlayerDataTable data={data} isCommissioner={isCommissioner} />
       </div>
     </div>
   );

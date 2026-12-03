@@ -71,15 +71,20 @@ export function DraftPickTable({ data: initialPickData, draftId }: DraftPickData
     setData(initialPickData);
   }, [initialPickData]);
 
-  const undoDraftPick = async (draftPickToUndo: CompletedDraftPicks) => {
-    try {
-      await undoDraftPickAction(draftPickToUndo.pickNumber, draftId);
-      toast.success(`Pick #${draftPickToUndo.pickNumber} (${draftPickToUndo.playerName}) reversed`);
-    } catch (error) {
-      console.error(error);
-      toast.error("Error reversing drafted player");
-    }
-  };
+  const undoDraftPick = useMemo(
+    () => async (draftPickToUndo: CompletedDraftPicks) => {
+      try {
+        await undoDraftPickAction(draftPickToUndo.pickNumber, draftId);
+        toast.success(
+          `Pick #${draftPickToUndo.pickNumber} (${draftPickToUndo.playerName}) reversed`,
+        );
+      } catch (error) {
+        console.error(error);
+        toast.error("Error reversing drafted player");
+      }
+    },
+    [draftId],
+  );
 
   const filteredData = useMemo(() => {
     if (!globalFilter.trim()) return data;

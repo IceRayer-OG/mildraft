@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { useAppTable, createAppColumnHelper, appFeatures } from "~/hooks/table";
+import { useMemo } from "react";
+import { useAppTable, createAppColumnHelper, type appFeatures } from "~/hooks/table";
 import { useSelector } from "@tanstack/react-store";
 import { type Column, type RowData } from "@tanstack/react-table";
 
@@ -85,8 +85,7 @@ function SortableHeader<TData extends RowData, TValue>({
   );
 }
 
-export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
-  const [data] = useState(initialData);
+export function TeamDataTable({ data }: { data: TeamPlayers[] }) {
 
   const teamColumns = useMemo(
     () =>
@@ -122,7 +121,7 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
             </span>
           ),
           filterFn: (row, id, value: string[]) => {
-            const rowValue = row.getValue(id) as string[];
+            const rowValue = row.getValue<string[] | undefined>(id);
             if (!rowValue || !Array.isArray(rowValue)) return false;
             return value.some((val) => rowValue.includes(val));
           },
@@ -260,7 +259,7 @@ export function TeamDataTable({ data: initialData }: { data: TeamPlayers[] }) {
     (table.getColumn("playerName")?.getFilterValue() as string) ?? "";
   const hasActiveFilters =
     columnFilters.length > 0 || playerNameFilter.trim().length > 0;
-  const totalPlayers = initialData.length;
+  const totalPlayers = data.length;
   const filteredPlayers = table.getFilteredRowModel().rows.length;
 
   return (

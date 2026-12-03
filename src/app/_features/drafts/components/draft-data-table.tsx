@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { useAppTable, createAppColumnHelper, appFeatures } from "~/hooks/table";
+import { useAppTable, createAppColumnHelper, type appFeatures } from "~/hooks/table";
 import { useSelector } from "@tanstack/react-store";
 import { type Column, type RowData } from "@tanstack/react-table";
 
@@ -201,12 +201,12 @@ export function DraftDataTable({
             </span>
           ),
           filterFn: (row, id, value: string[]) => {
-            const rowValue = row.getValue(id) as string[];
+            const rowValue = row.getValue<string[] | undefined>(id);
             if (!rowValue || !Array.isArray(rowValue)) return false;
             return value.some((val) => rowValue.includes(val));
           },
           cell: ({ row }) => {
-            const positions = (row.getValue("position") as string[]) ?? [];
+            const positions = row.original.position ?? [];
             return (
               <div className="flex flex-wrap gap-1">
                 {positions.map((pos) => {
@@ -245,7 +245,7 @@ export function DraftDataTable({
           ),
           enableSorting: false,
           cell: ({ row }) => {
-            const teamName = row.getValue("team") as string;
+            const teamName = row.original.team;
             const abbrev = TEAM_ABBREVIATIONS[teamName] ?? teamName;
             return (
               <div className="flex items-center gap-1.5">
@@ -294,7 +294,7 @@ export function DraftDataTable({
           enableSorting: false,
           cell: ({ row }) => (
             <span className="text-muted-foreground text-xs">
-              {row.getValue("weight") ? `${row.getValue("weight")} lbs` : "-"}
+              {row.original.weight ? `${row.original.weight} lbs` : "-"}
             </span>
           ),
         }),

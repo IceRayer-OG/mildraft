@@ -15,7 +15,7 @@ import {
   Tailwind,
   Text,
 } from 'react-email';
-import { DraftTimeOutEmailData } from '~/app/_features/emails/utils/emails';
+import { type DraftTimeOutEmailData } from '~/app/_features/emails/utils/emails';
 
 
 export default function DraftPickTimeoutEmail({ pickNumber, teamName, pickingTeam }: DraftTimeOutEmailData ) {

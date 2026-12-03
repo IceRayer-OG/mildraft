@@ -5,28 +5,32 @@ export type MildraftEvents = {
     data: {
       draftStart: string;
       draftId: number;
+      leagueId?: number;
       leagueName: string;
     };
   };
   "draft/draftStart.changed": {
     data: {
       draftId: number;
+      leagueId?: number;
     };
   };
   "draft/turn.started": {
     data: {
       pickId: number;
       draftId: number;
+      leagueId?: number;
+      turnToken?: string;
     };
   };
   "draft/pick.submitted": {
     data: {
       pickId: number;
+      draftId?: number;
     };
   };
 };
 
-// Create a client to send and receive events
 export const inngest = new Inngest({
   id: "mildraft",
   schemas: new EventSchemas().fromRecord<MildraftEvents>(),

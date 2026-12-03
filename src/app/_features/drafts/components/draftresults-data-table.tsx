@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { useAppTable, createAppColumnHelper, appFeatures } from "~/hooks/table";
+import { useAppTable, createAppColumnHelper, type appFeatures } from "~/hooks/table";
 import { useSelector } from "@tanstack/react-store";
 import { type Column, type RowData } from "@tanstack/react-table";
 

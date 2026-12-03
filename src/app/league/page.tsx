@@ -1,6 +1,6 @@
-// React
 import Image from "next/image";
 import { Suspense } from "react";
+import { auth } from "@clerk/nextjs/server";
 
 // UI Elements
 import { Separator } from "~/_components/ui/separator";
@@ -11,17 +11,17 @@ import { AddPostDialog } from "~/app/_features/posts/components/addPost";
 import { SettingDialog } from "~/app/_features/leagues/components/SettingDialog";
 import TeamList from "~/app/_features/team/components/TeamsList";
 import Posts from "~/_components/Posts";
-import { ResultsDataTable } from "../_features/drafts/components/draftresults-data-table";
-import { DraftYearSelect } from "../_features/drafts/components/DraftYearSelect";
+import { ResultsDataTable } from "~/app/_features/drafts/components/draftresults-data-table";
+import { DraftYearSelect } from "~/app/_features/drafts/components/DraftYearSelect";
 
-// Actions
+// Actions & Auth
 import { getLeagueTeamsAction } from "~/app/_features/team/actions/teamActions";
 import { getLeagueSettingsAction } from "~/app/_features/leagues/actions/leagueActions";
-import { getLeaguePostsAction } from "../_features/posts/actions/postActions";
+import { getLeaguePostsAction } from "~/app/_features/posts/actions/postActions";
 import {
   getDraftResultsAction,
   getAllDraftsAction,
-} from "../_features/drafts/actions/draftActions";
+} from "~/app/_features/drafts/actions/draftActions";
 import { isCommissionerUser } from "~/lib/auth";
 
 interface LeaguePageProps {
@@ -29,35 +29,40 @@ interface LeaguePageProps {
 }
 
 export default async function LeaguePage(props: LeaguePageProps) {
-  const searchParams = await props.searchParams;
+  await auth.protect();
+
+  const [searchParams, allDrafts, isCommissioner] = await Promise.all([
+    props.searchParams,
+    getAllDraftsAction(1),
+    isCommissionerUser(),
+  ]);
+
   const posts = getLeaguePostsAction();
   const allLeagueTeams = getLeagueTeamsAction();
-  const allDrafts = await getAllDraftsAction(1);
 
-  // 1. Active draft takes precedence
   const activeDraft = allDrafts.find(
     (d) => d.status === "active" || d.status === "in_progress",
   );
-  // 2. If no active draft, the most recent completed draft is the default
   const mostRecentCompletedDraft = allDrafts.find(
     (d) => d.status === "completed",
   );
-  // 3. Fallback to newest draft or id 2
   const defaultDraft = activeDraft ?? mostRecentCompletedDraft ?? allDrafts[0];
 
-  const selectedDraftId = searchParams.draftId
+  const parsedQueryDraftId = searchParams.draftId
     ? Number(searchParams.draftId)
-    : (defaultDraft?.id ?? 2);
+    : NaN;
+  const selectedDraft = Number.isInteger(parsedQueryDraftId)
+    ? (allDrafts.find((d) => d.id === parsedQueryDraftId) ?? defaultDraft)
+    : defaultDraft;
+  const selectedDraftId = selectedDraft?.id ?? 1;
 
-  const selectedDraft =
-    allDrafts.find((d) => d.id === selectedDraftId) ?? defaultDraft;
-
-  const leagueSettingsData = await getLeagueSettingsAction({
-    leagueId: 1,
-    draftId: selectedDraftId,
-  });
-  const draftResultData = await getDraftResultsAction(selectedDraftId);
-  const isCommissioner = await isCommissionerUser();
+  const [leagueSettingsData, draftResultData] = await Promise.all([
+    getLeagueSettingsAction({
+      leagueId: 1,
+      draftId: selectedDraftId,
+    }),
+    selectedDraft ? getDraftResultsAction(selectedDraft.id) : Promise.resolve([]),
+  ]);
 
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-linear-to-b from-(--bg-gradient-from) to-(--bg-gradient-to) p-3 sm:p-4 text-foreground">
@@ -89,7 +94,7 @@ export default async function LeaguePage(props: LeaguePageProps) {
               <p className="text-xl font-semibold">League Posts</p>
               <AddPostDialog />
             </div>
-            <Suspense fallback={PostsLoading()}>
+            <Suspense fallback={<PostsLoading />}>
               <Posts posts={posts} />
             </Suspense>
           </div>
@@ -98,7 +103,7 @@ export default async function LeaguePage(props: LeaguePageProps) {
             <p className="text-xl font-semibold">League Teams</p>
           </div>
           <div>
-            <Suspense fallback={TeamsLoadingSkeleton()}>
+            <Suspense fallback={<TeamsLoadingSkeleton />}>
               <TeamList teamList={allLeagueTeams} />
             </Suspense>
           </div>
@@ -123,20 +128,7 @@ export default async function LeaguePage(props: LeaguePageProps) {
           <Separator />
           <div className="flex flex-wrap gap-4 pt-4">
             <div className="flex flex-col w-full space-y-3">
-              <Suspense
-                key={selectedDraftId}
-                fallback={
-                  <div>
-                    <Skeleton className="h-31.25 w-62.5 rounded-xl bg-muted" />
-                    <div className="space-y-2">
-                      <Skeleton className="h-4 w-62.5 bg-muted" />
-                      <Skeleton className="h-4 w-50 bg-muted" />
-                    </div>
-                  </div>
-                }
-              >
-                <ResultsDataTable data={draftResultData} />
-              </Suspense>
+              <ResultsDataTable data={draftResultData} />
             </div>
           </div>
         </div>

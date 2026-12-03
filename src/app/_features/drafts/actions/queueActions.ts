@@ -1,7 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { type DraftablePlayers } from "~/app/_features/drafts/utils/draft";
+
+import {
+  autoDraftSettingsInputSchema,
+  playerActionInputSchema,
+  reorderQueueSchema,
+  type DraftablePlayers,
+} from "~/app/_features/drafts/utils/draft";
 import {
   getMyQueueUseCase,
   addPlayerToQueueUseCase,
@@ -11,42 +17,51 @@ import {
   updateMyAutoDraftSettingsUseCase,
 } from "../use_cases/queueUseCases";
 
-
 export async function getMyQueueAction() {
-    const myQueue = await getMyQueueUseCase();
-    return myQueue;
+  return getMyQueueUseCase();
 }
 
-export async function updateMyQueueOrderAction(queueOrder: {playerId: number, rank: number}[]) {
-    if(!queueOrder) {
-        throw new Error("No order provided")
-    }
-
-    updateMyQueueOrderUseCase(queueOrder);
-    return;
-};
+export async function updateMyQueueOrderAction(
+  queueOrder: { playerId: number; rank: number }[],
+) {
+  const parsedOrder = reorderQueueSchema.parse(queueOrder);
+  await updateMyQueueOrderUseCase(parsedOrder);
+  revalidatePath("/league/draft");
+}
 
 export async function addPlayerToQueueAction(playerToDraft: DraftablePlayers) {
-    await addPlayerToQueueUseCase(playerToDraft);
-    revalidatePath("/league/draft");
+  const parsed = playerActionInputSchema.parse(playerToDraft);
+  await addPlayerToQueueUseCase({
+    ...playerToDraft,
+    id: parsed.id,
+    playerName: parsed.playerName,
+  });
+  revalidatePath("/league/draft");
 }
 
-export async function removePlayerFromQueueAction(playerToRemove: DraftablePlayers) {
-    await removePlayerFromQueueUseCase(playerToRemove);
-    revalidatePath("/league/draft");
+export async function removePlayerFromQueueAction(
+  playerToRemove: DraftablePlayers,
+) {
+  const parsed = playerActionInputSchema.parse(playerToRemove);
+  await removePlayerFromQueueUseCase({
+    ...playerToRemove,
+    id: parsed.id,
+    playerName: parsed.playerName,
+  });
+  revalidatePath("/league/draft");
 }
 
 export async function getMyAutoDraftSettingsAction() {
-    const settings = await getMyAutoDraftSettingsUseCase();
-    return settings;
+  return getMyAutoDraftSettingsUseCase();
 }
 
 export async function updateMyAutoDraftSettingsAction(options: {
-    enabled: boolean;
-    mode?: "instant" | "safety_net";
+  enabled: boolean;
+  mode?: "instant" | "safety_net";
 }) {
-    const result = await updateMyAutoDraftSettingsUseCase(options);
-    revalidatePath("/league/draft");
-    revalidatePath("/league/team");
-    return result;
+  const parsed = autoDraftSettingsInputSchema.parse(options);
+  const result = await updateMyAutoDraftSettingsUseCase(parsed);
+  revalidatePath("/league/draft");
+  revalidatePath("/league/team");
+  return result;
 }

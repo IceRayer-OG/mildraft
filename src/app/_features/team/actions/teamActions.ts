@@ -1,67 +1,59 @@
 "use server";
 
-// Cache Items
 import { revalidatePath } from "next/cache";
+import z from "zod";
 
-// Use Cases
-import { 
-    dropPlayerFromMyTeamUseCase, 
-    getLeagueTeamsUseCase, 
-    getMyTeamInfoUseCase, 
-    getMyTeamUseCase,
-    getLeagueUnclaimedTeamsUseCase,
-    claimTeamUseCase,
-    getMyTeamIdUseCase,
+import {
+  dropPlayerFromMyTeamUseCase,
+  getLeagueTeamsUseCase,
+  getMyTeamInfoUseCase,
+  getMyTeamUseCase,
+  getLeagueUnclaimedTeamsUseCase,
+  claimTeamUseCase,
+  getMyTeamIdUseCase,
 } from "../use_cases/teamsUseCase";
-import { type UnclaimedTeam } from "../utils/team";
+import { unclaimedTeamSchema, type UnclaimedTeam } from "../utils/team";
+
+const playerIdSchema = z.number().int().positive();
 
 export async function getMyTeamIdAction() {
-    const teamId = await getMyTeamIdUseCase();
-
-    return teamId;
+  return getMyTeamIdUseCase();
 }
 
 export async function getMyTeamAction() {
-    const myTeam = await getMyTeamUseCase();
-
-    return myTeam;
+  return getMyTeamUseCase();
 }
 
 export async function dropPlayerFromMyTeamAction(playerId: number) {
-    const dropPlayer = await dropPlayerFromMyTeamUseCase(playerId);
-    revalidatePath("/league/team")
-    return dropPlayer;
+  const validPlayerId = playerIdSchema.parse(playerId);
+  const dropPlayer = await dropPlayerFromMyTeamUseCase(validPlayerId);
+  revalidatePath("/league/team");
+  return dropPlayer;
 }
 
 export async function getLeagueTeamsAction() {
-    const allTeams = await getLeagueTeamsUseCase();
-
-    return allTeams;
+  return getLeagueTeamsUseCase();
 }
 
 export async function getLeagueUnclaimedTeamsAction() {
-    const unclaimedTeams = getLeagueUnclaimedTeamsUseCase();
-    return unclaimedTeams; 
+  return getLeagueUnclaimedTeamsUseCase();
 }
 
 export async function getMyTeamInfoAction() {
-    const myTeamInfo = await getMyTeamInfoUseCase();
-
-    return myTeamInfo;
+  return getMyTeamInfoUseCase();
 }
 
 export async function claimTeamAction(claimedTeamInfo: UnclaimedTeam) {
-    const claimedTeam = await claimTeamUseCase(claimedTeamInfo);
-    revalidatePath("/");
-    return claimedTeam;
+  const parsed = unclaimedTeamSchema.safeParse(claimedTeamInfo);
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Invalid team selection.",
+    };
+  }
 
-}
-
-export async function claimTeamActionTest(claimedTeam: UnclaimedTeam) {
-    
-    const response = await claimTeamUseCase(claimedTeam);
-    
-    revalidatePath("/");
-
-    return response;
+  const claimedTeam = await claimTeamUseCase(parsed.data);
+  revalidatePath("/");
+  revalidatePath("/league");
+  return claimedTeam;
 }
