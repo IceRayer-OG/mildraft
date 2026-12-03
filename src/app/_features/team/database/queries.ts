@@ -114,9 +114,53 @@ export async function getLeagueUnclaimedTeams() {
 
 }
 
-export async function postClaimTeam(teamId: number, userId: string) {
-  await db.update(teams).set({ownerId: userId}).where(eq(teams.id, teamId))
+export async function postClaimTeam(
+  teamId: number,
+  userId: string,
+): Promise<{ ok: true; name: string } | { ok: false; reason: string }> {
+  const [targetTeam] = await db
+    .select({
+      id: teams.id,
+      name: teams.name,
+      leagueId: teams.leagueId,
+      ownerId: teams.ownerId,
+    })
+    .from(teams)
+    .where(eq(teams.id, teamId))
+    .limit(1);
 
-  return true;
+  if (!targetTeam) {
+    return { ok: false, reason: "Team not found." };
+  }
 
+  if (targetTeam.ownerId !== null) {
+    return { ok: false, reason: "This team has already been claimed." };
+  }
+
+  const [existingOwnedTeam] = await db
+    .select({ id: teams.id })
+    .from(teams)
+    .where(
+      and(eq(teams.leagueId, targetTeam.leagueId), eq(teams.ownerId, userId)),
+    )
+    .limit(1);
+
+  if (existingOwnedTeam) {
+    return {
+      ok: false,
+      reason: "You have already claimed a team in this league.",
+    };
+  }
+
+  const updated = await db
+    .update(teams)
+    .set({ ownerId: userId })
+    .where(and(eq(teams.id, teamId), isNull(teams.ownerId)))
+    .returning({ id: teams.id, name: teams.name });
+
+  if (!updated[0]) {
+    return { ok: false, reason: "This team has already been claimed." };
+  }
+
+  return { ok: true, name: updated[0].name };
 }

@@ -1,30 +1,21 @@
-"use server";
+import "server-only";
 
-import { auth } from "@clerk/nextjs/server";
+import { requireAuth } from "~/lib/auth";
 import { type TeamSettings } from "../utils/team";
-import { updateTeamSettings, getTeamSettings, getTeamSettingsById } from "../database/queries";
-
-async function checkAuthorization() {
-  // Authorization
-  const user = await auth();
-  if (!user.userId) throw new Error("Not logged in");
-  return user;
-}
+import {
+  updateTeamSettings,
+  getTeamSettings,
+  getTeamSettingsById,
+} from "../database/queries";
 
 export async function updateTeamSettingsUseCase(teamData: TeamSettings) {
-  // Check auth
-  const user = await checkAuthorization();
-
-  // Is the user the team owner?
-  const teamId: string = user.userId;
-
-  // If not, throw an error or handle accordingly
+  const userId = await requireAuth();
 
   try {
-    await updateTeamSettings(teamData, teamId);
+    await updateTeamSettings(teamData, userId);
     return {
       status: "success",
-      message: `Team settings updated successfully.`,
+      message: "Team settings updated successfully.",
       data: teamData,
     };
   } catch (error) {
@@ -38,49 +29,45 @@ export async function updateTeamSettingsUseCase(teamData: TeamSettings) {
 }
 
 export async function getTeamSettingsUseCase() {
-  // Check auth
-  const user = await checkAuthorization();
+  const userId = await requireAuth();
 
-  // Is the user the team owner?
-  const teamId: string = user.userId;
-
-  // If not, throw an error or handle accordingly
-  // Fetch team settings from the database
   try {
-    const teamSettings = await getTeamSettings(teamId);
+    const teamSettings = await getTeamSettings(userId);
     if (!teamSettings) {
       throw new Error("No team settings found for the user");
     }
-    const teamSettingsData = {
+    return {
       teamName: teamSettings.name,
       teamAbbreviation: teamSettings.abbreviation,
-      teamLogo: undefined, // Assuming logo is optional
+      teamLogo: undefined,
       autoDraftEnabled: teamSettings.autoDraftEnabled,
-      autoDraftMode: (teamSettings.autoDraftMode === "safety_net" ? "safety_net" : "instant"),
+      autoDraftMode:
+        teamSettings.autoDraftMode === "safety_net" ? "safety_net" : "instant",
     } as TeamSettings;
-    return teamSettingsData;
   } catch (error) {
     console.error("Failed to fetch team settings:", error);
-    throw error; // Re-throw the error for further handling if needed
+    throw error;
   }
 }
 
 export async function getTeamSettingsByIdUseCase(teamId: number) {
+  await requireAuth();
+
   try {
     const teamSettings = await getTeamSettingsById(teamId);
     if (!teamSettings) {
       throw new Error("No team settings found for the user");
     }
-    const teamSettingsData = {
+    return {
       teamName: teamSettings.name,
       teamAbbreviation: teamSettings.abbreviation,
-      teamLogo: undefined, // Assuming logo is optional
+      teamLogo: undefined,
       autoDraftEnabled: teamSettings.autoDraftEnabled,
-      autoDraftMode: (teamSettings.autoDraftMode === "safety_net" ? "safety_net" : "instant"),
+      autoDraftMode:
+        teamSettings.autoDraftMode === "safety_net" ? "safety_net" : "instant",
     } as TeamSettings;
-    return teamSettingsData;
   } catch (error) {
     console.error("Failed to fetch team settings:", error);
-    throw error; // Re-throw the error for further handling if needed
+    throw error;
   }
 }

@@ -1,24 +1,67 @@
 import "server-only";
-import { currentUser } from "@clerk/nextjs/server";
+import { cache } from "react";
+import { auth } from "@clerk/nextjs/server";
+import { eq } from "drizzle-orm";
+
+import { db } from "~/server/db";
+import { leagues } from "~/server/db/schema";
+
+const getLeagueCommissioners = cache(async (leagueId: number) => {
+  const [league] = await db
+    .select({
+      commissioner: leagues.commissioner,
+      coCommissioner: leagues.coCommissioner,
+    })
+    .from(leagues)
+    .where(eq(leagues.id, leagueId))
+    .limit(1);
+
+  return league ?? null;
+});
 
 /**
- * Returns true if the currently authenticated Clerk user has commissioner: true in their publicMetadata.
+ * Enforces that a user is signed in via Clerk and returns their Clerk userId.
  */
-export async function isCommissionerUser(): Promise<boolean> {
-  const user = await currentUser();
-  return Boolean(user?.publicMetadata?.commissioner);
+export async function requireAuth(): Promise<string> {
+  const { userId } = await auth();
+  if (!userId) {
+    throw new Error("Unauthorized: You must be logged in.");
+  }
+  return userId;
 }
 
 /**
- * Enforces commissioner privileges. Throws an Error if unauthenticated or not a commissioner.
+ * Returns true if the currently authenticated user matches `commissioner` or `co_commissioner`
+ * on the target `mildraft_league` row in Postgres.
  */
-export async function checkCommissionerAuthorization() {
-  const user = await currentUser();
-  if (!user) {
-    throw new Error("Unauthorized: You must be logged in.");
-  }
-  if (!user.publicMetadata?.commissioner) {
+export async function isCommissionerUser(leagueId = 1): Promise<boolean> {
+  const { userId } = await auth();
+  if (!userId) return false;
+
+  const league = await getLeagueCommissioners(leagueId);
+  if (!league) return false;
+
+  return (
+    league.commissioner === userId || league.coCommissioner === userId
+  );
+}
+
+/**
+ * Enforces commissioner privileges against Postgres `mildraft_league`.
+ * Throws an Error if unauthenticated or not a commissioner/co-commissioner.
+ */
+export async function checkCommissionerAuthorization(
+  leagueId = 1,
+): Promise<{ userId: string }> {
+  const userId = await requireAuth();
+  const league = await getLeagueCommissioners(leagueId);
+
+  if (
+    !league ||
+    (league.commissioner !== userId && league.coCommissioner !== userId)
+  ) {
     throw new Error("Forbidden: Commissioner privileges required.");
   }
-  return user;
+
+  return { userId };
 }

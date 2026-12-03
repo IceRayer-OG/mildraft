@@ -11,7 +11,7 @@ import { GeistSans } from "geist/font/sans";
 import { type Metadata } from "next";
 
 // import UI Components
-import { TopNav } from "../_components/TopNav";
+import { TopNav } from "~/_components/TopNav";
 import { TimezoneSetter } from "~/_components/TimezoneSetter";
 import { ThemeProvider } from "~/_components/ThemeProvider";
 import { Toaster } from "sonner";

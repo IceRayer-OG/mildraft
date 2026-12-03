@@ -33,7 +33,12 @@ export const filterFn_accentInsensitive = (
   filterValue: unknown,
 ): boolean => {
   const rowValue = row.getValue(columnId);
-  if (rowValue == null || filterValue == null) return false;
+  if (
+    (typeof rowValue !== "string" && typeof rowValue !== "number") ||
+    (typeof filterValue !== "string" && typeof filterValue !== "number")
+  ) {
+    return false;
+  }
   return normalizeDiacritics(String(rowValue)).includes(
     normalizeDiacritics(String(filterValue)),
   );
@@ -96,7 +101,20 @@ export const {
   }),
 
   // set any default table options here too
-  getRowId: (row) => row.id,
+  getRowId: (
+    row: {
+      id?: string | number;
+      pickNumber?: number;
+      player?: { id?: string | number };
+    },
+    index: number,
+    parent?: { id: string },
+  ) => {
+    if (row.id != null) return String(row.id);
+    if (row.player?.id != null) return String(row.player.id);
+    if (row.pickNumber != null) return `pick-${row.pickNumber}`;
+    return parent ? `${parent.id}.${index}` : String(index);
+  },
 
   tableComponents: {
     // Add any custom table components here

@@ -1,7 +1,3 @@
-// React Components
-import { use } from "react";
-
-// UI Components
 import {
   Dialog,
   DialogContent,
@@ -14,33 +10,32 @@ import { Button } from "~/_components/ui/button";
 import { LeagueSettingsTabsCard } from "./SettingsCard";
 import { LucideSettings } from "lucide-react";
 
-// Types
-import { 
-  type LeagueData,
-} from "../utils/settings";
-
-// Action
+import { type LeagueData } from "../utils/settings";
 import {
   getLeagueSettingsAction,
   getTeamSettingsAction,
   getDraftSettingsAction,
 } from "../actions/leagueActions";
+import { getActiveDraftAction } from "~/app/_features/drafts/actions/draftActions";
 import { isCommissionerUser } from "~/lib/auth";
 
-export function SettingDialog() {
-  const isCommissioner = use(isCommissionerUser());
+export async function SettingDialog() {
+  const isCommissioner = await isCommissionerUser();
   if (!isCommissioner) {
     return null;
   }
 
-  const leagueData = {
-    leagueId: 1, // Example league ID, replace with actual logic to get league ID
-    draftId: 2, // Example draft ID, replace with actual logic to get draft ID
-  } as LeagueData;
+  const activeDraft = await getActiveDraftAction(1);
+  const leagueData: LeagueData = {
+    leagueId: 1,
+    draftId: activeDraft?.id ?? 1,
+  };
 
-  const teamData = use(getTeamSettingsAction(leagueData));
-  const leagueSettingsData = use(getLeagueSettingsAction(leagueData));
-  const draftSettingsData = use(getDraftSettingsAction(leagueData));
+  const [teamData, leagueSettingsData, draftSettingsData] = await Promise.all([
+    getTeamSettingsAction(leagueData),
+    getLeagueSettingsAction(leagueData),
+    getDraftSettingsAction(leagueData),
+  ]);
 
   return (
     <Dialog>
@@ -52,13 +47,13 @@ export function SettingDialog() {
       <DialogContent>
         <DialogHeader className="items-center">
           <DialogTitle>Settings</DialogTitle>
-          <DialogDescription>Setting's for the League.</DialogDescription>
+          <DialogDescription>Settings for the League.</DialogDescription>
         </DialogHeader>
-        <LeagueSettingsTabsCard 
-            teamSettingsData={teamData} 
-            leagueData={leagueData} 
-            leagueSettingsData={leagueSettingsData} 
-            draftSettingsData={draftSettingsData}
+        <LeagueSettingsTabsCard
+          teamSettingsData={teamData}
+          leagueData={leagueData}
+          leagueSettingsData={leagueSettingsData}
+          draftSettingsData={draftSettingsData}
         />
       </DialogContent>
     </Dialog>

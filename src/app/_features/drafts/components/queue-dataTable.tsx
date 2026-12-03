@@ -1,6 +1,6 @@
 "use client";
-import { useState, useMemo, useEffect } from "react";
-import { flexRender, Row } from "@tanstack/react-table";
+import { createContext, useCallback, useContext, useState, useMemo, useEffect } from "react";
+import { flexRender, type Row } from "@tanstack/react-table";
 import {
   DndContext,
   KeyboardSensor,
@@ -17,8 +17,9 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { DragEndEvent, UniqueIdentifier } from "@dnd-kit/core";
-import { CSSProperties } from "react";
+import type { DraggableAttributes, DragEndEvent, UniqueIdentifier } from "@dnd-kit/core";
+import type { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
+import { type CSSProperties } from "react";
 
 // UI Components
 import {
@@ -69,7 +70,7 @@ import {
   updateMyQueueOrderAction,
 } from "../actions/queueActions";
 import { draftPlayerAction } from "../actions/draftActions";
-import { createAppColumnHelper, useAppTable, appFeatures } from "~/hooks/table";
+import { createAppColumnHelper, useAppTable, type appFeatures } from "~/hooks/table";
 import { cn } from "~/lib/utils";
 
 const SECONDARY_QUEUE_COLUMNS = new Set([
@@ -80,15 +81,22 @@ const SECONDARY_QUEUE_COLUMNS = new Set([
   "bats",
 ]);
 
+interface RowDragContextValue {
+  attributes: DraggableAttributes;
+  listeners: SyntheticListenerMap | undefined;
+  setActivatorNodeRef: (element: HTMLElement | null) => void;
+}
+
+const RowDragHandleContext = createContext<RowDragContextValue | null>(null);
+
 // Cell Component
-const RowDragHandleCell = ({ rowId }: { rowId: string }) => {
-  const { attributes, listeners } = useSortable({
-    id: rowId,
-  });
+const RowDragHandleCell = () => {
+  const dragCtx = useContext(RowDragHandleContext);
   return (
     <button
-      {...attributes}
-      {...listeners}
+      ref={dragCtx?.setActivatorNodeRef}
+      {...(dragCtx?.attributes ?? {})}
+      {...(dragCtx?.listeners ?? {})}
       type="button"
       className="p-1.5 touch-none rounded text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all cursor-grab active:cursor-grabbing"
       aria-label="Drag to reorder player"
@@ -104,7 +112,15 @@ const DraggableRow = ({
 }: {
   row: Row<typeof appFeatures, QueuePlayers>;
 }) => {
-  const { transform, transition, setNodeRef, isDragging } = useSortable({
+  const {
+    attributes,
+    listeners,
+    transform,
+    transition,
+    setNodeRef,
+    setActivatorNodeRef,
+    isDragging,
+  } = useSortable({
     id: row.original.id,
   });
 
@@ -117,31 +133,35 @@ const DraggableRow = ({
   };
 
   return (
-    <TableRow
-      ref={setNodeRef}
-      style={style}
-      className={cn(
-        "border-b border-border/20 dark:border-white/5 transition-colors",
-        isDragging
-          ? "bg-card dark:bg-slate-900/90 shadow-2xl ring-1 ring-sky-500/50"
-          : "hover:bg-accent/50 dark:hover:bg-white/5",
-      )}
+    <RowDragHandleContext.Provider
+      value={{ attributes, listeners, setActivatorNodeRef }}
     >
-      {row.getVisibleCells().map((cell) => {
-        const isSecondary = SECONDARY_QUEUE_COLUMNS.has(cell.column.id);
-        return (
-          <TableCell
-            key={cell.id}
-            className={cn(
-              "py-2.5 px-3 text-xs",
-              isSecondary && "hidden md:table-cell",
-            )}
-          >
-            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-          </TableCell>
-        );
-      })}
-    </TableRow>
+      <TableRow
+        ref={setNodeRef}
+        style={style}
+        className={cn(
+          "border-b border-border/20 dark:border-white/5 transition-colors",
+          isDragging
+            ? "bg-card dark:bg-slate-900/90 shadow-2xl ring-1 ring-sky-500/50"
+            : "hover:bg-accent/50 dark:hover:bg-white/5",
+        )}
+      >
+        {row.getVisibleCells().map((cell) => {
+          const isSecondary = SECONDARY_QUEUE_COLUMNS.has(cell.column.id);
+          return (
+            <TableCell
+              key={cell.id}
+              className={cn(
+                "py-2.5 px-3 text-xs",
+                isSecondary && "hidden md:table-cell",
+              )}
+            >
+              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+            </TableCell>
+          );
+        })}
+      </TableRow>
+    </RowDragHandleContext.Provider>
   );
 };
 
@@ -216,31 +236,37 @@ export function QueueDataTable({
     [data],
   );
 
-  const movePlayer = (index: number, direction: -1 | 1) => {
-    const newIndex = index + direction;
-    if (newIndex < 0 || newIndex >= data.length) return;
+  const movePlayer = useCallback(
+    (index: number, direction: -1 | 1) => {
+      const newIndex = index + direction;
+      if (newIndex < 0 || newIndex >= data.length) return;
 
-    const newData = arrayMove(data, index, newIndex);
-    setData(newData);
+      const newData = arrayMove(data, index, newIndex);
+      setData(newData);
 
-    const queueOrder = newData.map((player, idx) => ({
-      playerId: player.id,
-      rank: idx + 1,
-    }));
-    updateMyQueueOrder(queueOrder);
-  };
+      const queueOrder = newData.map((player, idx) => ({
+        playerId: player.id,
+        rank: idx + 1,
+      }));
+      void updateMyQueueOrder(queueOrder);
+    },
+    [data],
+  );
 
-  const moveToTop = (index: number) => {
-    if (index === 0) return;
-    const newData = arrayMove(data, index, 0);
-    setData(newData);
+  const moveToTop = useCallback(
+    (index: number) => {
+      if (index === 0) return;
+      const newData = arrayMove(data, index, 0);
+      setData(newData);
 
-    const queueOrder = newData.map((player, idx) => ({
-      playerId: player.id,
-      rank: idx + 1,
-    }));
-    updateMyQueueOrder(queueOrder);
-  };
+      const queueOrder = newData.map((player, idx) => ({
+        playerId: player.id,
+        rank: idx + 1,
+      }));
+      void updateMyQueueOrder(queueOrder);
+    },
+    [data],
+  );
 
   const queueColumns = useMemo(
     () =>
@@ -248,7 +274,7 @@ export function QueueDataTable({
         columnHelper.display({
           id: "drag",
           header: "",
-          cell: ({ row }) => <RowDragHandleCell rowId={row.id} />,
+          cell: () => <RowDragHandleCell />,
         }),
         columnHelper.display({
           id: "priority",
@@ -384,7 +410,7 @@ export function QueueDataTable({
           },
         }),
       ]),
-    [data],
+    [data, movePlayer, moveToTop],
   );
 
   const table = useAppTable({
@@ -407,7 +433,7 @@ export function QueueDataTable({
       playerId: player.id,
       rank: index + 1,
     }));
-    updateMyQueueOrder(queueOrder);
+    void updateMyQueueOrder(queueOrder);
   }
 
   const sensors = useSensors(

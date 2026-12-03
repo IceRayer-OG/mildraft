@@ -1,39 +1,57 @@
-// React
-import { Suspense, use } from "react";
+import Link from "next/link";
+import { auth } from "@clerk/nextjs/server";
 
-// UI Elements
-import { 
-  Avatar, 
-  AvatarFallback 
-} from "~/_components/ui/avatar";
+import { Avatar, AvatarFallback } from "~/_components/ui/avatar";
+import { Button } from "~/_components/ui/button";
 import {
   Popover,
   PopoverTrigger,
   PopoverContent,
 } from "~/_components/ui/popover";
-import { TeamsTableLoading } from "~/app/_features/team/components/TeamsLoading";
-
-// Components
 import { TeamDataTable } from "~/app/_features/team/components/team-data-table";
 import { TeamSettingsDialogForm } from "~/app/_features/team/components/TeamSettingsDialogForm";
-
-// Actions
-import { getMyTeamAction, getMyTeamInfoAction } from "~/app/_features/team/actions/teamActions";
+import {
+  getMyTeamAction,
+  getMyTeamInfoAction,
+} from "~/app/_features/team/actions/teamActions";
 import { getTeamSettingsAction } from "~/app/_features/team/actions/teamSettingsActions";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
-export default function TeamPage() {
-  const teamData = use(getMyTeamAction());
-  const teamSettings = use(getTeamSettingsAction());
-  const myTeamInfo = use(getMyTeamInfoAction());
+export default async function TeamPage() {
+  await auth.protect();
+
+  const myTeamInfo = await getMyTeamInfoAction();
+
+  if (!myTeamInfo) {
+    return (
+      <div className="flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center p-4 text-foreground">
+        <div className="flex max-w-md flex-col items-center gap-4 rounded-xl border border-border/40 bg-card/80 p-6 text-center shadow-xl backdrop-blur-md">
+          <h1 className="text-xl font-bold tracking-tight">
+            No Team Claimed Yet
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            You haven&apos;t claimed a team in this league yet. Head back to the
+            home page to claim an available franchise.
+          </p>
+          <Button asChild>
+            <Link href="/">Claim a Team</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const [teamData, teamSettings] = await Promise.all([
+    getMyTeamAction(),
+    getTeamSettingsAction(),
+  ]);
 
   const teamAbbrev = teamSettings?.teamAbbreviation || "TM";
 
   return (
     <div className="flex min-h-screen flex-col p-3 sm:p-4 pb-12 text-foreground">
       <div className="w-full max-w-7xl mx-auto flex flex-col gap-4">
-        {/* Team Header */}
         <div className="flex items-center justify-start gap-3 p-3 bg-card/60 dark:bg-white/5 backdrop-blur-md rounded-lg border border-border/40 dark:border-white/10">
           <Popover>
             <PopoverTrigger className="flex items-center gap-2 cursor-pointer hover:opacity-90 transition-opacity">
@@ -44,29 +62,22 @@ export default function TeamPage() {
               </Avatar>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-2 bg-popover border-border text-popover-foreground shadow-xl">
-              <Suspense fallback={<p className="h-12 w-75 text-muted-foreground">Loading...</p>}>
-                <TeamSettingsDialogForm teamSettingsData={teamSettings} />
-              </Suspense>
+              <TeamSettingsDialogForm teamSettingsData={teamSettings} />
             </PopoverContent>
           </Popover>
 
           <div>
-            <Suspense fallback={<p className="h-8 w-48 bg-muted rounded animate-pulse" />}>
-              <h1 className="text-xl md:text-2xl font-bold tracking-tight">
-                {myTeamInfo.name}
-              </h1>
-            </Suspense>
+            <h1 className="text-xl md:text-2xl font-bold tracking-tight">
+              {myTeamInfo.name}
+            </h1>
             <p className="text-xs text-muted-foreground">
               Team Roster & Prospects
             </p>
           </div>
         </div>
 
-        {/* Team Roster Table */}
         <div className="grow">
-          <Suspense fallback={<TeamsTableLoading />}>
-            <TeamDataTable data={teamData} />
-          </Suspense>
+          <TeamDataTable data={teamData} />
         </div>
       </div>
     </div>

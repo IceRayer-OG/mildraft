@@ -1,3 +1,4 @@
+import "server-only";
 import type { ReactElement } from "react";
 import { Resend } from "resend";
 import { env } from "~/env";
@@ -31,11 +32,15 @@ function getResendClient(): Resend | null {
 }
 
 export function resolveDeliveryMode(): "production" | "mock" | "redirect" | "disabled" {
-  if (env.NODE_ENV === "production") {
-    // In production environment, always default to production sending unless explicitly disabled
+  const isProductionDeployment = env.VERCEL_ENV
+    ? env.VERCEL_ENV === "production"
+    : env.NODE_ENV === "production";
+
+  if (isProductionDeployment) {
+    // In production deployments, always default to production sending unless explicitly disabled
     return env.EMAIL_DELIVERY_MODE === "disabled" ? "disabled" : "production";
   }
-  // In development and test environments, use EMAIL_DELIVERY_MODE (which defaults to "mock")
+  // In preview, development, and test environments, use EMAIL_DELIVERY_MODE (which defaults to "mock")
   return env.EMAIL_DELIVERY_MODE;
 }
 

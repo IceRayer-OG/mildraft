@@ -1,20 +1,18 @@
-import { neon } from '@neondatabase/serverless';
-import { drizzle } from 'drizzle-orm/neon-http';
-import { config } from "dotenv";
+import "server-only";
+import { Pool } from "@neondatabase/serverless";
+import { drizzle } from "drizzle-orm/neon-serverless";
 
-/**
- * Cache the database connection in development. This avoids creating a new connection on every HMR
- * update.
- */
+import { env } from "~/env";
 
-config({ path: ".env" }); // or .env.local
-
-const getBranchUrl = () => {
-  const env = process.env.NODE_ENV;
-  if (env === 'development') return process.env.DATABASE_URL;
-  if (env === 'test') return process.env.TEST_DATABASE_URL;
-  return process.env.DATABASE_URL;
+const globalForDb = globalThis as unknown as {
+  pool: Pool | undefined;
 };
 
-const sql = neon(getBranchUrl()!);
-export const db = drizzle({ client: sql });
+export const pool =
+  globalForDb.pool ?? new Pool({ connectionString: env.DATABASE_URL });
+
+if (env.NODE_ENV !== "production") {
+  globalForDb.pool = pool;
+}
+
+export const db = drizzle({ client: pool });

@@ -1,6 +1,19 @@
-// utils/date-utils.ts
+import "server-only";
 import { cookies } from "next/headers";
 import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
+
+function resolveValidTimezone(
+  candidate: string | undefined,
+  fallback = "UTC",
+): string {
+  if (!candidate) return fallback;
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: candidate });
+    return candidate;
+  } catch {
+    return fallback;
+  }
+}
 
 export async function formatToUserTimezone(
   date: Date | string | null | undefined,
@@ -8,11 +21,15 @@ export async function formatToUserTimezone(
   if (!date) return { dateStr: "", timeStr: "" };
 
   const cookieStore = await cookies();
-  const timezone = cookieStore.get("user-timezone")?.value || "UTC";
+  const timezone = resolveValidTimezone(
+    cookieStore.get("user-timezone")?.value,
+    "UTC",
+  );
 
   const d = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return { dateStr: "", timeStr: "" };
 
-  const dateStr = d.toLocaleDateString("en-CA", { timeZone: timezone }); // YYYY-MM-DD
+  const dateStr = d.toLocaleDateString("en-CA", { timeZone: timezone });
   const timeStr = d.toLocaleTimeString("en-GB", {
     timeZone: timezone,
     hour: "2-digit",
@@ -26,16 +43,11 @@ export async function formatToUserTimezone(
 export async function convertToUTC(
   dateStr: string,
   timeStr: string,
+  leagueTimezone = "America/Los_Angeles",
 ): Promise<Date> {
-  const timezone = "America/Los_Angeles"; // Replace with league timezone if needed
-  console.log("Converting to UTC from timezone:", timezone);
-
+  const timezone = resolveValidTimezone(leagueTimezone, "America/Los_Angeles");
   const localDateTime = `${dateStr.split("T")[0]}T${timeStr.length === 5 ? timeStr + ":00" : timeStr}`;
-
-  const UTCDateTime = fromZonedTime(localDateTime, timezone);
-  // console.log("Local DateTime:", localDateTime, "converted to UTC:", UTCDateTime.toISOString());
-  // This treats the string as "Local Time in [Timezone]" and returns a UTC Date object
-  return UTCDateTime;
+  return fromZonedTime(localDateTime, timezone);
 }
 
 export async function formatToLeagueTimezone(
@@ -43,28 +55,33 @@ export async function formatToLeagueTimezone(
   leagueTimezone: string,
 ): Promise<string> {
   const cookieStore = await cookies();
-  const timezone = cookieStore.get("user-timezone")?.value || "UTC";
+  const viewerTimezone = resolveValidTimezone(
+    cookieStore.get("user-timezone")?.value,
+    "UTC",
+  );
+  const safeLeagueTimezone = resolveValidTimezone(
+    leagueTimezone,
+    "America/Los_Angeles",
+  );
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = new Date().toISOString().split("T")[0];
   const leagueDateTime = `${today}T${timeStr}`;
+  const leagueDate = toZonedTime(leagueDateTime, safeLeagueTimezone);
 
-  const leagueDate = toZonedTime(leagueDateTime, leagueTimezone);
-
-  const viewerTime = formatInTimeZone(leagueDate, timezone, 'h:mm a z')
-
-  return viewerTime;
+  return formatInTimeZone(leagueDate, viewerTimezone, "h:mm a z");
 }
 
 export async function formatDateToLeagueTimezone(
   date: Date | string | null | undefined,
+  leagueTimezone = "America/Los_Angeles",
 ) {
   if (!date) return { dateStr: "", timeStr: "" };
 
-  const timezone = "America/Los_Angeles"; // Replace with league timezone if needed
-
+  const timezone = resolveValidTimezone(leagueTimezone, "America/Los_Angeles");
   const d = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return { dateStr: "", timeStr: "" };
 
-  const dateStr = d.toLocaleDateString("en-CA", { timeZone: timezone }); // YYYY-MM-DD
+  const dateStr = d.toLocaleDateString("en-CA", { timeZone: timezone });
   const timeStr = d.toLocaleTimeString("en-GB", {
     timeZone: timezone,
     hour: "2-digit",

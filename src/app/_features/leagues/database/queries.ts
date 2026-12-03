@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "~/server/db";
-import { settings, draftSettings } from "~/server/db/schema";
+import { leagues, settings, draftSettings } from "~/server/db/schema";
 import { eq, and } from "drizzle-orm";
 import {
   type LeagueSettings,
@@ -13,46 +13,58 @@ import { convertToUTC } from "../utils/date-utils";
 export async function getLeagueSettings(
   leagueData: LeagueData,
 ): Promise<LeagueSettings> {
-  // Placeholder for actual database query logic
-  const data = await db
+  const [row] = await db
     .select()
     .from(settings)
     .where(eq(settings.leagueId, leagueData.leagueId))
     .limit(1);
 
-  if (!data) throw new Error("League settings not found");
+  if (!row) throw new Error("League settings not found");
 
-  const leagueSettings = {
-    name: data[0]?.name,
-    abbreviation: data[0]?.abbreviation,
-    timezone: data[0]?.timezone,
-  } as LeagueSettings;
-
-  return leagueSettings;
+  return {
+    name: row.name ?? "",
+    abbreviation: row.abbreviation ?? "",
+    timezone: row.timezone ?? "America/Los_Angeles",
+  };
 }
 
 export async function updateLeagueSettings(
   data: LeagueSettings,
   leagueData: LeagueData,
 ): Promise<boolean> {
+  await db.transaction(async (tx) => {
+    await tx
+      .update(settings)
+      .set({
+        name: data.name,
+        abbreviation: data.abbreviation,
+        timezone: data.timezone,
+      })
+      .where(eq(settings.leagueId, leagueData.leagueId));
 
-  await db
-    .update(settings)
-    .set({ name: data.name, abbreviation: data.abbreviation })
-    .where(eq(settings.leagueId, leagueData.leagueId));
+    await tx
+      .update(leagues)
+      .set({
+        name: data.name,
+        abbreviation: data.abbreviation.slice(0, 4),
+        timezone: data.timezone,
+      })
+      .where(eq(leagues.id, leagueData.leagueId));
+  });
+
   return true;
 }
 
 export async function getDraftSettings(
   leagueData: LeagueData,
-): Promise<DraftSettings> {
-
-  const leagueSettingsData = await db
+): Promise<DraftSettings & { timezone: string }> {
+  const [leagueSettingsRow] = await db
     .select()
     .from(settings)
     .where(eq(settings.leagueId, leagueData.leagueId))
     .limit(1);
-  if (!leagueSettingsData) throw new Error("League settings not found");
+
+  if (!leagueSettingsRow) throw new Error("League settings not found");
 
   const [draftSettingsData] = await db
     .select()
@@ -60,40 +72,31 @@ export async function getDraftSettings(
     .where(
       and(
         eq(draftSettings.leagueId, leagueData.leagueId),
-        eq(draftSettings.draftId, leagueData.draftId)
-      ))
+        eq(draftSettings.draftId, leagueData.draftId),
+      ),
+    )
     .limit(1);
 
   if (!draftSettingsData) throw new Error("Draft settings not found");
 
-  const draftSettingsDataResponse = {
-    draftEnabled: leagueSettingsData[0]?.draftsEnabled,
-    snakeDraft: draftSettingsData?.snakeDraft,
-    draftStart: draftSettingsData?.startDate,
-    draftTime: draftSettingsData?.startDate?.toString().split(" ")[1],
-    pickDuration: draftSettingsData?.pickDuration,
-    draftPauseEnabled: draftSettingsData?.overnightPauseEnable,
-    draftPauseStartTime: draftSettingsData?.pauseStartTime?.split("-")[0],
-    draftPauseEndTime: draftSettingsData?.pauseEndTime?.split("-")[0],
-  } as DraftSettings;
-
-  // console.log(draftSettingsDataResponse.draftStart)
-
-  return draftSettingsDataResponse;
-
+  return {
+    draftEnabled: leagueSettingsRow.draftsEnabled ?? false,
+    snakeDraft: draftSettingsData.snakeDraft ?? false,
+    draftStart: draftSettingsData.startDate,
+    draftTime: draftSettingsData.draftStartTime ?? "19:00:00",
+    pickDuration: draftSettingsData.pickDuration ?? 4,
+    draftPauseEnabled: draftSettingsData.overnightPauseEnable ?? false,
+    draftPauseStartTime: draftSettingsData.pauseStartTime
+      ? draftSettingsData.pauseStartTime.slice(0, 5)
+      : "00:00",
+    draftPauseEndTime: draftSettingsData.pauseEndTime
+      ? draftSettingsData.pauseEndTime.slice(0, 5)
+      : "08:00",
+    timezone: leagueSettingsRow.timezone ?? "America/Los_Angeles",
+  };
 }
 
-export async function getDraftPageDetails(
-  leagueData: LeagueData,
-) {
-
-  const leagueSettingsData = await db
-    .select()
-    .from(settings)
-    .where(eq(settings.leagueId, leagueData.leagueId))
-    .limit(1);
-  if (!leagueSettingsData) throw new Error("League settings not found");
-
+export async function getDraftPageDetails(leagueData: LeagueData) {
   const draftSettingsData = await db
     .select({
       draftStart: draftSettings.startDate,
@@ -102,50 +105,85 @@ export async function getDraftPageDetails(
     .where(
       and(
         eq(draftSettings.leagueId, leagueData.leagueId),
-        eq(draftSettings.draftId, leagueData.draftId)
-      ))
+        eq(draftSettings.draftId, leagueData.draftId),
+      ),
+    )
     .limit(1);
 
-  if (!draftSettingsData) throw new Error("Draft settings not found");
+  if (draftSettingsData.length === 0) {
+    throw new Error("Draft settings not found");
+  }
 
   return draftSettingsData;
-
 }
 
 export async function updateDraftSettings(
   draftData: DraftSettings,
   leagueData: LeagueData,
 ): Promise<boolean> {
-  
-  try {
-    await db
-    .update(settings)
-    .set({ draftsEnabled: draftData.draftEnabled })
-    .where(eq(settings.leagueId, leagueData.leagueId)
-  );
-  } catch(error) {
-    console.log("ERROR: Draft Enable error",error)
-  }
-  
-  try {
-    const startDateUTC = await convertToUTC(draftData.draftStart.toISOString(), draftData.draftTime);
+  const [leagueSettingsRow] = await db
+    .select({ timezone: settings.timezone })
+    .from(settings)
+    .where(eq(settings.leagueId, leagueData.leagueId))
+    .limit(1);
 
-    await db
-    .update(draftSettings)
-    .set({
-      snakeDraft: draftData.snakeDraft,
-      startDate: startDateUTC,
-      draftStartDate: new Date(draftData.draftStart),
-      draftStartTime: draftData.draftTime,
-      pickDuration: draftData.pickDuration,
-      overnightPauseEnable: draftData.draftPauseEnabled,
-      pauseStartTime: `${draftData.draftPauseStartTime}-08`,
-      pauseEndTime: `${draftData.draftPauseEndTime}-08`,
-    })
-    .where(and(eq(draftSettings.leagueId, leagueData.leagueId),eq(draftSettings.draftId, leagueData.draftId)))
-  } catch(error) {
-    console.log("ERROR: Draft Settings error",error)
-  }
+  const leagueTimezone =
+    leagueSettingsRow?.timezone ?? "America/Los_Angeles";
+
+  const startDateUTC = await convertToUTC(
+    draftData.draftStart.toISOString(),
+    draftData.draftTime,
+    leagueTimezone,
+  );
+
+  const pauseStartNormalized = draftData.draftPauseStartTime.includes("-") || draftData.draftPauseStartTime.includes("+")
+    ? draftData.draftPauseStartTime
+    : `${draftData.draftPauseStartTime}-08`;
+  const pauseEndNormalized = draftData.draftPauseEndTime.includes("-") || draftData.draftPauseEndTime.includes("+")
+    ? draftData.draftPauseEndTime
+    : `${draftData.draftPauseEndTime}-08`;
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(settings)
+      .set({ draftsEnabled: draftData.draftEnabled })
+      .where(eq(settings.leagueId, leagueData.leagueId));
+
+    const updated = await tx
+      .update(draftSettings)
+      .set({
+        snakeDraft: draftData.snakeDraft,
+        startDate: startDateUTC,
+        draftStartDate: new Date(draftData.draftStart),
+        draftStartTime: draftData.draftTime,
+        pickDuration: draftData.pickDuration,
+        overnightPauseEnable: draftData.draftPauseEnabled,
+        pauseStartTime: pauseStartNormalized,
+        pauseEndTime: pauseEndNormalized,
+      })
+      .where(
+        and(
+          eq(draftSettings.leagueId, leagueData.leagueId),
+          eq(draftSettings.draftId, leagueData.draftId),
+        ),
+      )
+      .returning({ id: draftSettings.id });
+
+    if (updated.length === 0) {
+      await tx.insert(draftSettings).values({
+        leagueId: leagueData.leagueId,
+        draftId: leagueData.draftId,
+        snakeDraft: draftData.snakeDraft,
+        startDate: startDateUTC,
+        draftStartDate: new Date(draftData.draftStart),
+        draftStartTime: draftData.draftTime,
+        pickDuration: draftData.pickDuration,
+        overnightPauseEnable: draftData.draftPauseEnabled,
+        pauseStartTime: pauseStartNormalized,
+        pauseEndTime: pauseEndNormalized,
+      });
+    }
+  });
 
   return true;
 }
@@ -153,28 +191,24 @@ export async function updateDraftSettings(
 export async function getLeagueTeamSettings(
   leagueData: LeagueData,
 ): Promise<TeamSettings> {
-  // Placeholder for actual database query logic
-  const data = await db
+  const [row] = await db
     .select()
     .from(settings)
     .where(eq(settings.leagueId, leagueData.leagueId))
     .limit(1);
 
-  if (!data) throw new Error("League settings not found");
+  if (!row) throw new Error("League settings not found");
 
-  const teamSettings = {
-    logoEnabled: data[0]?.teamLogosEnabled,
-    teamsAllowed: data[0]?.teams,
-  } as TeamSettings;
-  
-  return teamSettings;
+  return {
+    logoEnabled: row.teamLogosEnabled ?? true,
+    teamsAllowed: row.teams ?? 12,
+  };
 }
 
 export async function updateTeamSettings(
   data: TeamSettings,
   leagueData: LeagueData,
 ): Promise<boolean> {
-
   await db
     .update(settings)
     .set({ teams: data.teamsAllowed, teamLogosEnabled: data.logoEnabled })

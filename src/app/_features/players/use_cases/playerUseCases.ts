@@ -1,9 +1,13 @@
-"use server";
+import "server-only";
 
 // Node & React
 import { Readable } from "stream";
-import { auth } from "@clerk/nextjs/server";
 import ExcelJS from "exceljs";
+
+import {
+  checkCommissionerAuthorization,
+  requireAuth,
+} from "~/lib/auth";
 
 // Database
 import { db } from "~/server/db";
@@ -16,41 +20,61 @@ import { type Players, type ProPlayers } from "../utils/players";
 import { getFreeAgents, loadProspectPlayers } from "../database/queries";
 import { fetchAllProspectsFromMlb } from "../utils/mlbSync";
 
-async function checkAuthorization() {
-    const user = await auth();
-    if (!user.userId) {
-        throw new Error("Not logged in");
-    }
-    return user;
+function cellToString(val: unknown): string {
+  if (val == null) return "";
+  if (typeof val === "string") return val;
+  if (typeof val === "number" || typeof val === "boolean") return String(val);
+  if (
+    typeof val === "object" &&
+    "text" in val &&
+    typeof (val).text === "string"
+  ) {
+    return (val as { text: string }).text;
+  }
+  return "";
 }
 
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_EXCEL_TYPES = new Set([
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/octet-stream",
+  "",
+]);
+
 export async function getFreeAgentsUseCase(): Promise<Players[]> {
-    const user = await checkAuthorization();
-    if (!user) {
-        throw new Error("User is not authenticated");
-    }
-    
-    const freeAgents = await getFreeAgents();
-    
-    return freeAgents as Players[];
+  await requireAuth();
+  const freeAgents = await getFreeAgents();
+  return freeAgents as Players[];
 }
 
 export async function loadProspectPlayersUseCase(loadFile: File) {
-  const user = await checkAuthorization();
-  if (!user) {
-    throw new Error("User is not authenticated");
-  }
+  await checkCommissionerAuthorization();
 
   const response = {
     status: "",
     message: "",
   };
 
-  // Here you would add logic to read the file and load players into the database
   const draftablePlayerFile = loadFile;
-  if (!draftablePlayerFile) {
+  if (!(draftablePlayerFile instanceof File) || draftablePlayerFile.size === 0) {
     response.status = "error";
     response.message = "No file uploaded";
+    return response;
+  }
+
+  if (draftablePlayerFile.size > MAX_UPLOAD_BYTES) {
+    response.status = "error";
+    response.message = "Excel file must be 5 MB or smaller";
+    return response;
+  }
+
+  const lowerName = draftablePlayerFile.name.toLowerCase();
+  if (
+    !lowerName.endsWith(".xlsx") ||
+    !ALLOWED_EXCEL_TYPES.has(draftablePlayerFile.type)
+  ) {
+    response.status = "error";
+    response.message = "Only .xlsx spreadsheet files are supported";
     return response;
   }
 
@@ -73,7 +97,7 @@ export async function loadProspectPlayersUseCase(loadFile: File) {
   const headers: string[] = [];
   const headerRow = worksheet.getRow(1);
   headerRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-    headers[colNumber] = String(cell.value ?? "").trim();
+    headers[colNumber] = cellToString(cell.value).trim();
   });
 
   const rawData: Record<string, unknown>[] = [];
@@ -98,28 +122,24 @@ export async function loadProspectPlayersUseCase(loadFile: File) {
   console.log("Raw Data:", rawData);
 
   const dataToInsert = rawData.map((row) => {
-      // Logic to split "6' 2\" / 210 lbs" into two variables
-      const rawHeightWeight = String(row['Height / Weight'] ?? '');
-      const rawEta = String(row['eta'] ?? '').trim();
+      const rawHeightWeight = cellToString(row['Height / Weight']);
+      const rawEta = cellToString(row['eta']).trim();
       const numberedETA = (rawEta === '-' || rawEta === '') ? null : rawEta;
       const [h, w] = rawHeightWeight.split('/').map(s => s.trim());
-			// Mapping logic for Weight
-			// 1. w.replace(/\D/g, '') removes " lbs" or any other text
-			// 2. parseInt converts the remaining "210" string to a number
 			const numericWeight = w ? parseInt(w.replace(/\D/g, ''), 10) : null;
-			const positionsPlayed = String(row['Position'] ?? '').split('/').map(s => s.trim()).filter(Boolean);
+			const positionsPlayed = cellToString(row['Position']).split('/').map(s => s.trim()).filter(Boolean);
 
 			return {
         rank: Number(row['Top 100 Rank']) || null,
         teamRank: Number(row['Team Rank']) || null,
         draftRank: Number(row['Draft Rank']) || null,
-        playerName: String(row['Player'] ?? ''),
+        playerName: cellToString(row['Player']),
         position: positionsPlayed as ProPlayers['position'],
-        team: String(row['Team'] ?? ''),
-        level: String(row['Level'] ?? ''),
+        team: cellToString(row['Team']),
+        level: cellToString(row['Level']),
         eta: numberedETA,
         age: Number(row['Age']) || null,
-        height: String(h ?? ''),
+        height: h ?? '',
         weight: numericWeight || null,
         bats: (row['Bats'] ?? '') as "R" | "L" | "B" | "S",
         throws: (row['Throws'] ?? '') as "R" | "L" | "B" | "S",
@@ -146,10 +166,7 @@ export async function loadProspectPlayersUseCase(loadFile: File) {
 }
 
 export async function syncProspectsFromMlbUseCase(syncYear?: number) {
-  const user = await checkAuthorization();
-  if (!user) {
-    throw new Error("User is not authenticated");
-  }
+  await checkCommissionerAuthorization();
 
   const response = {
     status: "",
@@ -178,7 +195,7 @@ export async function syncProspectsFromMlbUseCase(syncYear?: number) {
       return response;
     }
 
-    await loadProspectPlayers(prospects as ProPlayers[]);
+    await loadProspectPlayers(prospects);
 
     response.status = "success";
     response.message = `Successfully synced ${prospects.length} prospects from MLB Pipeline for ${year}.`;

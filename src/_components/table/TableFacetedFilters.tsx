@@ -1,5 +1,5 @@
 // React
-import { ComponentType } from "react";
+import { type ComponentType } from "react";
 
 // UI
 import { Check, PlusCircle } from "lucide-react";

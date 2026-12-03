@@ -45,8 +45,6 @@ yarn-error.log*
 # idea files
 .idea
 
-# GEMINI Files
-GEMINI.md
-
 # working files
-/_compoenets/working
+/_components/working
+.env*

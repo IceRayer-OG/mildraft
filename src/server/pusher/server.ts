@@ -1,30 +1,15 @@
+import "server-only";
 import Pusher from "pusher";
+
 import { env } from "~/env";
+import type { DraftEventName } from "./types";
 
-export interface PickMadeEventPayload {
-  pickNumber: number;
-  teamName: string;
-  playerId?: number;
-  playerName: string;
-  isWriteIn?: boolean;
-  nextPickTeamName?: string;
-  nextPickId?: number;
-}
-
-export interface TurnStartedEventPayload {
-  pickId: number;
-  pickNumber?: number;
-  teamName?: string;
-  clockEndsAt?: string;
-}
-
-export interface PickOverdueEventPayload {
-  pickId: number;
-  pickNumber?: number;
-  teamName?: string;
-}
-
-export type DraftEventName = "pick-made" | "turn-started" | "pick-overdue";
+export type {
+  DraftEventName,
+  PickMadeEventPayload,
+  PickOverdueEventPayload,
+  TurnStartedEventPayload,
+} from "./types";
 
 let pusherServerInstance: Pusher | null = null;
 
@@ -57,9 +42,9 @@ export async function triggerDraftEvent(
   if (!pusher) {
     console.log(
       `[PUSHER MOCK] Credentials not configured. Event logged:\n` +
-      `  Channel: "${channel}"\n` +
-      `  Event:   "${event}"\n` +
-      `  Data:    ${JSON.stringify(data)}`,
+        `  Channel: "${channel}"\n` +
+        `  Event:   "${event}"\n` +
+        `  Data:    ${JSON.stringify(data)}`,
     );
     return false;
   }
@@ -69,7 +54,10 @@ export async function triggerDraftEvent(
     console.log(`[PUSHER] Broadcasted "${event}" to "${channel}"`);
     return true;
   } catch (err) {
-    console.error(`[PUSHER ERROR] Failed to trigger "${event}" on "${channel}":`, err);
+    console.error(
+      `[PUSHER ERROR] Failed to trigger "${event}" on "${channel}":`,
+      err,
+    );
     return false;
   }
 }

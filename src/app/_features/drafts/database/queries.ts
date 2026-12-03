@@ -1,3 +1,4 @@
+import "server-only";
 import { db } from "~/server/db";
 import {
   eq,
@@ -6,12 +7,11 @@ import {
   ne,
   or,
   sql,
-  desc
+  desc,
 } from "drizzle-orm";
-import { draftPicks, drafts, pros, teams } from "~/server/db/schema";
+import { draftPicks, drafts, pros, queues, teams } from "~/server/db/schema";
 
 export async function getActiveDraft(leagueId = 1) {
-  // 1. Look for in-progress or setup draft first
   const [activeDraft] = await db
     .select()
     .from(drafts)
@@ -21,7 +21,6 @@ export async function getActiveDraft(leagueId = 1) {
 
   if (activeDraft) return activeDraft;
 
-  // 2. If all completed, return the latest draft
   const [latestDraft] = await db
     .select()
     .from(drafts)
@@ -29,238 +28,322 @@ export async function getActiveDraft(leagueId = 1) {
     .orderBy(desc(drafts.draftYear))
     .limit(1);
 
-  return latestDraft;
+  return latestDraft ?? null;
+}
+
+export async function requireActiveDraftId(leagueId = 1): Promise<number> {
+  const draft = await getActiveDraft(leagueId);
+  if (!draft) {
+    throw new Error(`No draft configured for league ${leagueId}`);
+  }
+  return draft.id;
 }
 
 export async function getAllDrafts(leagueId = 1) {
-  const allDrafts = await db
+  return db
     .select()
     .from(drafts)
     .where(eq(drafts.leagueId, leagueId))
     .orderBy(desc(drafts.draftYear));
-
-  return allDrafts;
 }
 
-export async function getDraftPicks(draftId = 2) {
-  const draftPicksData = await db
+export async function getDraftPicks(draftId?: number) {
+  const targetDraftId = draftId ?? (await requireActiveDraftId());
+  return db
     .select()
     .from(draftPicks)
-    .where(and(eq(draftPicks.draftId, draftId), ne(draftPicks.pickMade, true)))
+    .where(
+      and(eq(draftPicks.draftId, targetDraftId), ne(draftPicks.pickMade, true)),
+    )
     .orderBy(asc(draftPicks.pickNumber))
     .leftJoin(teams, eq(draftPicks.teamId, teams.id));
-
-  return draftPicksData;
 }
 
 export async function checkUserCanPick(userId: string, draftId?: number) {
+  const targetDraftId = draftId ?? (await requireActiveDraftId());
   const conditions = [
-    eq(teams.ownerId, userId), 
+    eq(teams.ownerId, userId),
+    eq(draftPicks.draftId, targetDraftId),
     eq(draftPicks.pickMade, false),
-    or(eq(draftPicks.status, "overdue"), eq(draftPicks.status, "on the clock"))
+    or(
+      eq(draftPicks.status, "overdue"),
+      eq(draftPicks.status, "on the clock"),
+    ),
   ];
 
-  if (draftId != null) {
-    conditions.push(eq(draftPicks.draftId, draftId));
-  }
-
-  const [pickNumber] = await db.select({ 
-    pickId: draftPicks.id,
-    pickNumber: draftPicks.pickNumber,
-    draftId: draftPicks.draftId,
-    teamName: teams.name,
-    pickStatus: draftPicks.status
-  })
-  .from(draftPicks)
-  .where(and(...conditions))
-  .orderBy(asc(draftPicks.pickNumber))
-  .limit(1)
-  .leftJoin(teams, eq(draftPicks.teamId, teams.id))
-
-  console.log("LOG: User pick check result:", { pickNumber: pickNumber?.pickNumber, teamName: pickNumber?.teamName });
+  const [pickNumber] = await db
+    .select({
+      pickId: draftPicks.id,
+      pickNumber: draftPicks.pickNumber,
+      draftId: draftPicks.draftId,
+      leagueId: draftPicks.leagueId,
+      teamName: teams.name,
+      pickStatus: draftPicks.status,
+    })
+    .from(draftPicks)
+    .where(and(...conditions))
+    .orderBy(asc(draftPicks.pickNumber))
+    .limit(1)
+    .leftJoin(teams, eq(draftPicks.teamId, teams.id));
 
   return pickNumber;
 }
 
-export async function getCurrentDraftPick(draftId?: number) {  
-    const conditions = [eq(draftPicks.status, "on the clock")];
-    if (draftId != null) {
-      conditions.push(eq(draftPicks.draftId, draftId));
-    }
+export async function getCurrentDraftPick(draftId?: number) {
+  const targetDraftId = draftId ?? (await requireActiveDraftId());
+  const [currentPick] = await db
+    .select()
+    .from(draftPicks)
+    .where(
+      and(
+        eq(draftPicks.draftId, targetDraftId),
+        eq(draftPicks.status, "on the clock"),
+      ),
+    )
+    .orderBy(asc(draftPicks.pickNumber))
+    .limit(1)
+    .leftJoin(teams, eq(draftPicks.teamId, teams.id));
 
-    // Check if user is current pick
-    const [currentPick] = await db.select().from(draftPicks)
-      .where(and(...conditions))
-      .orderBy(asc(draftPicks.pickNumber))
-      .limit(1)
-      .leftJoin(teams, eq(draftPicks.teamId, teams.id));
-  
-    if(currentPick === null) throw new Error("No current pick found");
-
-    return currentPick;
+  return currentPick ?? null;
 }
 
-export async function getNextDraftPick(draftId: number) {  
-    // Check if user is current pick
-    const nextPick = await db.select({
-        pickId: draftPicks.id,
-        pickNumber: draftPicks.pickNumber,
-        teamName: teams.name
-      })
+export async function getNextDraftPick(draftId: number) {
+  return db
+    .select({
+      pickId: draftPicks.id,
+      pickNumber: draftPicks.pickNumber,
+      teamName: teams.name,
+    })
+    .from(draftPicks)
+    .where(
+      and(
+        eq(draftPicks.draftId, draftId),
+        eq(draftPicks.status, "pending"),
+      ),
+    )
+    .orderBy(asc(draftPicks.pickNumber))
+    .limit(1)
+    .leftJoin(teams, eq(draftPicks.teamId, teams.id));
+}
+
+export async function submitDraftPickTransaction({
+  draftId,
+  leagueId = 1,
+  pickId,
+  playerId,
+}: {
+  draftId: number;
+  leagueId?: number;
+  pickId: number;
+  playerId: number;
+}) {
+  return db.transaction(async (tx) => {
+    const [existingPick] = await tx
+      .select({ id: draftPicks.id })
       .from(draftPicks)
       .where(
         and(
           eq(draftPicks.draftId, draftId),
-          eq(draftPicks.status, "pending")
-        )
+          eq(draftPicks.playerId, playerId),
+          eq(draftPicks.pickMade, true),
+        ),
       )
-      .orderBy(asc(draftPicks.pickNumber))
-      .limit(1)
-      .leftJoin(teams, eq(draftPicks.teamId, teams.id));
-  
-    if(nextPick === null) throw new Error("No current pick found");
+      .limit(1);
 
-    return nextPick;
-}
+    if (existingPick) {
+      return { ok: false as const, code: "ALREADY_DRAFTED" as const };
+    }
 
-export async function postDraftPick(
-  draftId: number,
-  pickNumber: number,
-  playerPicked: number,
-) {
-  await db
-    .update(draftPicks)
-    .set({
-      playerId: playerPicked,
-      isWriteIn: false,
-      leagueId: 1,
-      pickMade: true,
-      status: "completed",
-      isOnClock: false,
-      completedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(draftPicks.pickNumber, pickNumber),
-        eq(draftPicks.draftId, draftId),
-      ),
-    );
-}
-
-export async function postWriteInDraftPick(
-  draftId: number,
-  pickNumber: number,
-  playerName: string,
-) {
-  await db
-    .update(draftPicks)
-    .set({
-      leagueId: 1,
-      isWriteIn: true,
-      writeInName: playerName,
-      pickMade: true,
-      status: "completed",
-      isOnClock: false,
-      completedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(draftPicks.pickNumber, pickNumber),
-        eq(draftPicks.draftId, draftId),
-      ),
-    );
-}
-
-export async function getDraftPickEmails() {
-  const draftPickEmails = await db
-    .select({ teamEmail: teams.email, teamName: teams.name })
-    .from(teams)
-    .where(eq(teams.leagueId, 1));
-
-  return draftPickEmails;
-}
-
-async function getDraftPickInfo(draftPick: number, draftId: number) {
-  const pickInfo = await db.select().from(draftPicks)
-    .where(
-      and(
-        eq(draftPicks.pickNumber, draftPick),
-        eq(draftPicks.draftId, draftId)
-      )
-    )
-    .limit(1);
-
-  if (!pickInfo) {
-    throw new Error("No pick information found");
-  }
-
-  return pickInfo;
-}
-
-export async function undoDraftPick(draftPick: number, draftId: number) {
-  await getDraftPickInfo(draftPick, draftId);
-
-    await db
+    const updated = await tx
       .update(draftPicks)
       .set({
-        playerId: null,
+        playerId,
         isWriteIn: false,
         writeInName: null,
-        pickMade: false,
-        status: "overdue",
-        completedAt: null,
+        leagueId,
+        pickMade: true,
+        status: "completed",
+        isOnClock: false,
+        completedAt: new Date(),
       })
       .where(
         and(
-          eq(draftPicks.pickNumber, draftPick),
+          eq(draftPicks.id, pickId),
           eq(draftPicks.draftId, draftId),
+          eq(draftPicks.pickMade, false),
         ),
-      );
+      )
+      .returning({
+        pickId: draftPicks.id,
+        pickNumber: draftPicks.pickNumber,
+      });
+
+    if (!updated[0]) {
+      return { ok: false as const, code: "PICK_ALREADY_COMPLETED" as const };
+    }
+
+    await tx
+      .delete(queues)
+      .where(and(eq(queues.playerId, playerId), eq(queues.draftId, draftId)));
+
+    return { ok: true as const, pick: updated[0] };
+  });
+}
+
+export async function submitWriteInPickTransaction({
+  draftId,
+  leagueId = 1,
+  pickId,
+  writeInName,
+  normalizedName,
+}: {
+  draftId: number;
+  leagueId?: number;
+  pickId: number;
+  writeInName: string;
+  normalizedName: string;
+}) {
+  return db.transaction(async (tx) => {
+    const [conflictWriteIn] = await tx
+      .select({ id: draftPicks.id })
+      .from(draftPicks)
+      .where(
+        and(
+          eq(draftPicks.draftId, draftId),
+          eq(draftPicks.pickMade, true),
+          sql`translate(lower(${draftPicks.writeInName}), 'áéíóúüñ', 'aeiouun') = ${normalizedName}`,
+        ),
+      )
+      .limit(1);
+
+    if (conflictWriteIn) {
+      return { ok: false as const, code: "ALREADY_DRAFTED" as const };
+    }
+
+    const updated = await tx
+      .update(draftPicks)
+      .set({
+        leagueId,
+        playerId: null,
+        isWriteIn: true,
+        writeInName,
+        pickMade: true,
+        status: "completed",
+        isOnClock: false,
+        completedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(draftPicks.id, pickId),
+          eq(draftPicks.draftId, draftId),
+          eq(draftPicks.pickMade, false),
+        ),
+      )
+      .returning({
+        pickId: draftPicks.id,
+        pickNumber: draftPicks.pickNumber,
+      });
+
+    if (!updated[0]) {
+      return { ok: false as const, code: "PICK_ALREADY_COMPLETED" as const };
+    }
+
+    return { ok: true as const, pick: updated[0] };
+  });
+}
+
+export async function getDraftPickEmails(leagueId = 1) {
+  return db
+    .select({ teamEmail: teams.email, teamName: teams.name })
+    .from(teams)
+    .where(eq(teams.leagueId, leagueId));
+}
+
+export async function undoDraftPick(draftPick: number, draftId: number) {
+  const updated = await db
+    .update(draftPicks)
+    .set({
+      playerId: null,
+      isWriteIn: false,
+      writeInName: null,
+      pickMade: false,
+      status: "overdue",
+      isOnClock: false,
+      completedAt: null,
+    })
+    .where(
+      and(
+        eq(draftPicks.pickNumber, draftPick),
+        eq(draftPicks.draftId, draftId),
+      ),
+    )
+    .returning({
+      id: draftPicks.id,
+      pickNumber: draftPicks.pickNumber,
+    });
+
+  if (!updated[0]) {
+    throw new Error(`No pick #${draftPick} found in draft ${draftId}`);
+  }
+
+  return updated[0];
 }
 
 export async function getCompletedDraftPicks(draftId: number) {
-  const completedDraftPicks = await db.select({
-    pickNumber: draftPicks.pickNumber,
-    playerName: sql<string>`COALESCE(${pros.playerName}, ${draftPicks.writeInName})`.as('player_name'),
-    position: pros.position,
-    teamName: teams.name,
-  }).from(draftPicks)
-    .where(and(eq(draftPicks.pickMade, true),eq(draftPicks.draftId, draftId)))
+  return db
+    .select({
+      pickNumber: draftPicks.pickNumber,
+      playerName: sql<string>`COALESCE(${pros.playerName}, ${draftPicks.writeInName})`.as(
+        "player_name",
+      ),
+      position: pros.position,
+      teamName: teams.name,
+    })
+    .from(draftPicks)
+    .where(and(eq(draftPicks.pickMade, true), eq(draftPicks.draftId, draftId)))
     .leftJoin(pros, eq(draftPicks.playerId, pros.id))
     .leftJoin(teams, eq(draftPicks.teamId, teams.id))
-    .orderBy(desc(draftPicks.pickNumber))
-
-  return completedDraftPicks;  
+    .orderBy(desc(draftPicks.pickNumber));
 }
 
-export async function getTeamIdByName(teamName: string){
-    // Get the teamId by name
-  const [teamId] = await db.select({id: teams.id}).from(teams)
-    .where(eq(teams.name, teamName))
+export async function getTeamIdByName(teamName: string, leagueId = 1) {
+  const [team] = await db
+    .select({ id: teams.id })
+    .from(teams)
+    .where(and(eq(teams.name, teamName), eq(teams.leagueId, leagueId)))
     .limit(1);
 
-  if(teamId === undefined) throw new Error("Team not found")
-
-  return teamId.id
+  if (!team) throw new Error("Team not found");
+  return team.id;
 }
 
-export async function insertNewDraftPick( draftId: number, teamName: string ) {
-  // Get the teamId by name
-  const teamId = await getTeamIdByName(teamName);
+export async function insertNewDraftPick(
+  draftId: number,
+  teamName: string,
+  leagueId = 1,
+) {
+  await db.transaction(async (tx) => {
+    const [team] = await tx
+      .select({ id: teams.id })
+      .from(teams)
+      .where(and(eq(teams.name, teamName), eq(teams.leagueId, leagueId)))
+      .limit(1);
 
-  // Get the highest pick number in this specific draft
-  const [maxPick] = await db
-    .select({ max: sql<number>`COALESCE(MAX(${draftPicks.pickNumber}), 0)` })
-    .from(draftPicks)
-    .where(eq(draftPicks.draftId, draftId));
+    if (!team) throw new Error("Team not found");
 
-  const nextPickNumber = Number(maxPick?.max ?? 0) + 1;
+    const [maxPick] = await tx
+      .select({ max: sql<number>`COALESCE(MAX(${draftPicks.pickNumber}), 0)` })
+      .from(draftPicks)
+      .where(eq(draftPicks.draftId, draftId));
 
-  await db.insert(draftPicks).values({
-    leagueId: 1,
-    draftId: draftId,
-    teamId: teamId,
-    pickNumber: nextPickNumber,
+    const nextPickNumber = Number(maxPick?.max ?? 0) + 1;
+
+    await tx.insert(draftPicks).values({
+      leagueId,
+      draftId,
+      teamId: team.id,
+      pickNumber: nextPickNumber,
+    });
   });
 
   return teamName;

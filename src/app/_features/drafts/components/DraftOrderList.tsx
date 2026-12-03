@@ -1,10 +1,6 @@
-"use client";
-
-import { Button } from "~/_components/ui/button";
-import { ScrollArea, Scrollbar } from "@radix-ui/react-scroll-area";
+import { ScrollArea, ScrollBar } from "~/_components/ui/scroll-area";
 import { CheckCircle2, Clock } from "lucide-react";
 
-// Types
 import { type QueueDraftPick } from "../utils/draft";
 
 export default function DraftOrderList({
@@ -22,14 +18,22 @@ export default function DraftOrderList({
         {isCompleted ? (
           <>
             <CheckCircle2 className="size-6 text-emerald-400" />
-            <p className="text-stone-300 font-medium">The draft has completed.</p>
-            <p className="text-xs text-stone-400">All draft picks have been recorded.</p>
+            <p className="text-stone-300 font-medium">
+              The draft has completed.
+            </p>
+            <p className="text-xs text-stone-400">
+              All draft picks have been recorded.
+            </p>
           </>
         ) : (
           <>
             <Clock className="size-6 text-amber-400" />
-            <p className="text-stone-300 font-medium">Draft order not established.</p>
-            <p className="text-xs text-stone-400">Add picks below to configure the draft order.</p>
+            <p className="text-stone-300 font-medium">
+              Draft order not established.
+            </p>
+            <p className="text-xs text-stone-400">
+              Add picks below to configure the draft order.
+            </p>
           </>
         )}
       </div>
@@ -45,13 +49,12 @@ export default function DraftOrderList({
               key={draftPick.draft_pick.id}
               className="flex items-center gap-4 p-2 rounded-md bg-white/5 border border-white/10"
             >
-              <Button size="sm" variant="outline" className="h-7 text-xs border-white/15">
-                Edit
-              </Button>
               <span className="font-semibold text-xs px-2 py-0.5 rounded bg-sky-500/20 text-sky-600 dark:text-sky-300 border border-sky-500/30">
                 #{draftPick.draft_pick.pickNumber}
               </span>
-              <p className="text-sm font-medium text-foreground">{draftPick.team.name}</p>
+              <p className="text-sm font-medium text-foreground">
+                {draftPick.team.name}
+              </p>
               {draftPick.team.autoDraftEnabled && (
                 <span
                   title="Auto-Draft Enabled"
@@ -63,7 +66,7 @@ export default function DraftOrderList({
             </li>
           ))}
         </ul>
-        <Scrollbar orientation="vertical" />
+        <ScrollBar orientation="vertical" />
       </ScrollArea>
     </div>
   );

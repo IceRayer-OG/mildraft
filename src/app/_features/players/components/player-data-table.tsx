@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { useAppTable, createAppColumnHelper, appFeatures } from "~/hooks/table";
+import { useMemo } from "react";
+import { useAppTable, createAppColumnHelper, type appFeatures } from "~/hooks/table";
 import { useSelector } from "@tanstack/react-store";
 import { type Column, type RowData } from "@tanstack/react-table";
 
@@ -47,6 +47,7 @@ import { type Players } from "../utils/players";
 
 interface PlayerDataTableProps {
   data: Players[];
+  isCommissioner?: boolean;
 }
 
 const columnHelper = createAppColumnHelper<Players>();
@@ -79,8 +80,10 @@ function SortableHeader<TData extends RowData, TValue>({
   );
 }
 
-export function PlayerDataTable({ data: initialData }: PlayerDataTableProps) {
-  const [data] = useState(initialData);
+export function PlayerDataTable({
+  data,
+  isCommissioner = false,
+}: PlayerDataTableProps) {
 
   const playerColumns = useMemo(
     () =>
@@ -118,12 +121,12 @@ export function PlayerDataTable({ data: initialData }: PlayerDataTableProps) {
             </span>
           ),
           filterFn: (row, id, value: string[]) => {
-            const rowValue = row.getValue(id) as string[];
+            const rowValue = row.getValue<string[] | undefined>(id);
             if (!rowValue || !Array.isArray(rowValue)) return false;
             return value.some((val) => rowValue.includes(val));
           },
           cell: ({ row }) => {
-            const positions = (row.getValue("position") as string[]) ?? [];
+            const positions = row.original.position ?? [];
             return (
               <div className="flex flex-wrap gap-1">
                 {positions.map((pos) => {
@@ -162,7 +165,7 @@ export function PlayerDataTable({ data: initialData }: PlayerDataTableProps) {
           ),
           enableSorting: false,
           cell: ({ row }) => {
-            const teamName = row.getValue("team") as string;
+            const teamName = row.original.team;
             const abbrev = TEAM_ABBREVIATIONS[teamName] ?? teamName;
             return (
               <div className="flex items-center gap-1.5">
@@ -247,7 +250,7 @@ export function PlayerDataTable({ data: initialData }: PlayerDataTableProps) {
     (table.getColumn("playerName")?.getFilterValue() as string) ?? "";
   const hasActiveFilters =
     columnFilters.length > 0 || playerNameFilter.trim().length > 0;
-  const totalPlayers = initialData.length;
+  const totalPlayers = data.length;
   const filteredPlayers = table.getFilteredRowModel().rows.length;
 
   return (
@@ -316,7 +319,7 @@ export function PlayerDataTable({ data: initialData }: PlayerDataTableProps) {
               </span>{" "}
               of {totalPlayers}
             </span>
-            <PlayerLoadingDialog />
+            {isCommissioner && <PlayerLoadingDialog />}
           </div>
         </div>
 

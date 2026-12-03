@@ -1,5 +1,5 @@
-// React and Next.js imports
-import { Suspense, use } from "react";
+import { Suspense } from "react";
+import { auth } from "@clerk/nextjs/server";
 import { CheckCircle2, Clock } from "lucide-react";
 
 // Global UI components
@@ -11,35 +11,55 @@ import { QueueDrawer } from "~/app/_features/drafts/components/queue-drawer";
 import { DraftDataTable } from "~/app/_features/drafts/components/draft-data-table";
 import DraftQueueList from "~/app/_features/drafts/components/draft-picks-queue";
 import { DraftOrderDialog } from "~/app/_features/drafts/components/DraftOrderDialog";
-import DraftCountdownTimer, { PickCountdownTimer } from "~/app/_features/drafts/components/PickClockTimer";
+import DraftCountdownTimer, {
+  PickCountdownTimer,
+} from "~/app/_features/drafts/components/PickClockTimer";
+import { DraftHistoryDialog } from "~/app/_features/drafts/components/DraftHistory";
 
-// Server actions
+// Server actions & auth
 import {
   getDraftablePlayersAction,
   getDraftPicksListAction,
   getActiveDraftAction,
 } from "~/app/_features/drafts/actions/draftActions";
-import { DraftHistoryDialog } from "~/app/_features/drafts/components/DraftHistory";
 import { getLeagueTeamsAction } from "~/app/_features/team/actions/teamActions";
-import { getDraftDetailsAction, getDraftPageDetailsAction } from "~/app/_features/leagues/actions/leagueActions";
+import {
+  getDraftDetailsAction,
+  getDraftPageDetailsAction,
+} from "~/app/_features/leagues/actions/leagueActions";
 import { isCommissionerUser } from "~/lib/auth";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
-export default function DraftPage() {
-  const activeDraft = use(getActiveDraftAction(1));
-  const draftId = activeDraft?.id ?? 2;
-  const leagueData = { leagueId: 1, draftId };
+export default async function DraftPage() {
+  await auth.protect();
 
-  const draftablePlayers = use(getDraftablePlayersAction());
-  const draftPicks = use(getDraftPicksListAction(draftId));
-  const allTeams = use(getLeagueTeamsAction());
-  const userDraftDetails = use(getDraftDetailsAction(leagueData));
-  const draftDetails = use(getDraftPageDetailsAction(leagueData));
-  const isCommissioner = use(isCommissionerUser());
+  const activeDraft = await getActiveDraftAction(1);
+  if (!activeDraft) {
+    throw new Error("No draft configured for this league");
+  }
 
-  const isDraftCompleted = activeDraft?.status === "completed";
-  const draftYear = activeDraft?.draftYear ?? 2026;
+  const draftId = activeDraft.id;
+  const leagueData = { leagueId: activeDraft.leagueId ?? 1, draftId };
+
+  const [
+    draftablePlayers,
+    draftPicks,
+    allTeams,
+    userDraftDetails,
+    draftDetails,
+    isCommissioner,
+  ] = await Promise.all([
+    getDraftablePlayersAction(draftId),
+    getDraftPicksListAction(draftId),
+    getLeagueTeamsAction(),
+    getDraftDetailsAction(leagueData),
+    getDraftPageDetailsAction(leagueData),
+    isCommissionerUser(),
+  ]);
+
+  const isDraftCompleted = activeDraft.status === "completed";
+  const draftYear = activeDraft.draftYear ?? new Date().getFullYear();
 
   const currentPick = draftPicks?.find(
     (p) => p.draft_pick.status === "on the clock",
@@ -58,12 +78,12 @@ export default function DraftPage() {
           <>
             <p className="font-medium text-muted-foreground">
               {draftYear} Draft Start:{" "}
-              {userDraftDetails.draftStart ? userDraftDetails.draftStart.toDateString() : "TBD"} @{" "}
-              {userDraftDetails.draftTime || "TBD"}
+              {userDraftDetails.draftStart
+                ? userDraftDetails.draftStart.toDateString()
+                : "TBD"}{" "}
+              @ {userDraftDetails.draftTime || "TBD"}
             </p>
-            <Suspense>
-              <DraftCountdownTimer targetDate={draftDetails.serverDetails}/>
-            </Suspense>
+            <DraftCountdownTimer targetDate={draftDetails.serverDetails} />
           </>
         )}
       </div>
@@ -77,7 +97,11 @@ export default function DraftPage() {
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
             </span>
             <span className="text-emerald-700 dark:text-emerald-200 truncate">
-              On Clock: <strong className="text-foreground font-semibold">{currentPick.team.name}</strong> (#{currentPick.draft_pick.pickNumber})
+              On Clock:{" "}
+              <strong className="text-foreground font-semibold">
+                {currentPick.team.name}
+              </strong>{" "}
+              (#{currentPick.draft_pick.pickNumber})
             </span>
           </div>
           <PickCountdownTimer targetDate={currentPick.draft_pick.clockEndsAt} />
@@ -87,52 +111,59 @@ export default function DraftPage() {
       {/* Picks Banner / Draft Order */}
       <div className="flex items-center bg-card/60 dark:bg-white/5 backdrop-blur-md rounded-lg border border-border/40 dark:border-white/10 px-2 py-1">
         <div className="flex flex-col border-r border-border/40 dark:border-white/15 justify-center text-xs md:text-sm pr-2 text-muted-foreground">
-          <p className="p-1 rotate-270 uppercase tracking-widest font-semibold">Picks</p>
+          <p className="p-1 rotate-270 uppercase tracking-widest font-semibold">
+            Picks
+          </p>
         </div>
         <div className="flex grow h-16 p-2 items-center overflow-hidden">
           <ScrollArea className="w-full whitespace-nowrap overflow-x-auto">
             <div>
-              <Suspense fallback={<div className="text-xs text-muted-foreground">Loading picks...</div>}>
-                {isDraftCompleted ? (
-                  <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-sm font-medium pl-3 h-full">
-                    <CheckCircle2 className="size-4 shrink-0 text-emerald-500 dark:text-emerald-400" />
-                    <span>The {draftYear} Draft is complete! All picks have been made.</span>
-                  </div>
-                ) : draftPicks && draftPicks.length > 0 ? (
-                  <DraftQueueList draftQueue={draftPicks} />
-                ) : (
-                  <div className="flex items-center gap-2 text-muted-foreground text-sm pl-3 h-full">
-                    <Clock className="size-4 shrink-0 text-amber-500 dark:text-amber-400" />
-                    <span>The {draftYear} Draft has not started yet. Draft order has not been established.</span>
-                  </div>
-                )}
-              </Suspense>
+              {isDraftCompleted ? (
+                <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-sm font-medium pl-3 h-full">
+                  <CheckCircle2 className="size-4 shrink-0 text-emerald-500 dark:text-emerald-400" />
+                  <span>
+                    The {draftYear} Draft is complete! All picks have been made.
+                  </span>
+                </div>
+              ) : draftPicks && draftPicks.length > 0 ? (
+                <DraftQueueList draftQueue={draftPicks} />
+              ) : (
+                <div className="flex items-center gap-2 text-muted-foreground text-sm pl-3 h-full">
+                  <Clock className="size-4 shrink-0 text-amber-500 dark:text-amber-400" />
+                  <span>
+                    The {draftYear} Draft has not started yet. Draft order has
+                    not been established.
+                  </span>
+                </div>
+              )}
             </div>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
         </div>
         {isCommissioner && (
           <div className="p-0 place-content-center">
-            <Suspense>
-              <DraftOrderDialog
-                draftOrderList={draftPicks}
-                leagueTeams={allTeams}
-                draftId={draftId}
-                isCompleted={isDraftCompleted}
-              />
-            </Suspense>
+            <DraftOrderDialog
+              draftOrderList={draftPicks}
+              leagueTeams={allTeams}
+              draftId={draftId}
+              isCompleted={isDraftCompleted}
+            />
           </div>
         )}
       </div>
 
       <div className="flex flex-col grow gap-4">
-        <Suspense fallback={<div className="w-full h-full p-8 text-center text-muted-foreground">Loading draft board...</div>}>
-          <DraftDataTable data={draftablePlayers} draftId={draftId} />
-        </Suspense>
+        <DraftDataTable data={draftablePlayers} draftId={draftId} />
       </div>
       <div className="flex fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 max-w-[calc(100%-2rem)] sm:max-w-fit mx-auto inset-x-0 bg-card/90 dark:bg-slate-950/90 backdrop-blur-md border border-border/50 dark:border-white/20 rounded-full justify-center items-center shadow-2xl py-1 px-3 sm:px-4 gap-1 sm:gap-2 text-foreground">
         <div>
-          <Suspense fallback={<button className="px-4 py-2 text-sm text-muted-foreground">Queue</button>}>
+          <Suspense
+            fallback={
+              <span className="px-4 py-2 text-sm text-muted-foreground">
+                Queue
+              </span>
+            }
+          >
             <QueueDrawer draftId={draftId} />
           </Suspense>
         </div>
@@ -140,7 +171,13 @@ export default function DraftPage() {
           <WriteInDialog />
         </div>
         <div>
-          <Suspense fallback={<button className="px-4 py-2 text-sm text-muted-foreground">History</button>}>
+          <Suspense
+            fallback={
+              <span className="px-4 py-2 text-sm text-muted-foreground">
+                History
+              </span>
+            }
+          >
             <DraftHistoryDialog draftId={draftId} />
           </Suspense>
         </div>

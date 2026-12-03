@@ -10,10 +10,8 @@ import {
   DialogTrigger,
   DialogDescription,
   DialogTitle,
-  DialogPortal,
   DialogContent,
   DialogFooter,
-  DialogOverlay,
   DialogHeader,
 } from "~/_components/ui/dialog";
 import {
@@ -64,9 +62,7 @@ export function DraftOrderDialog({
           <LucideSettings className="size-4" />
         </Button>
       </DialogTrigger>
-      <DialogPortal>
-        <DialogOverlay className="fixed inset-0 bg-black/60 backdrop-blur-xs" />
-        <DialogContent className="max-h-3/4 bg-card dark:bg-slate-950 border border-border dark:border-white/15 text-card-foreground dark:text-white shadow-2xl">
+      <DialogContent className="max-h-3/4 bg-card dark:bg-slate-950 border border-border dark:border-white/15 text-card-foreground dark:text-white shadow-2xl">
           <DialogHeader>
             <DialogTitle className="text-center text-lg font-bold text-foreground">
               Draft Order {isCompleted && "(Completed)"}
@@ -120,7 +116,6 @@ export function DraftOrderDialog({
             </DialogFooter>
           )}
         </DialogContent>
-      </DialogPortal>
     </Dialog>
   );
 }

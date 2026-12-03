@@ -20,8 +20,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogPortal,
-  DialogOverlay,
 } from "~/_components/ui/dialog";
 import { Button } from "~/_components/ui/button";
 import { Label } from "~/_components/ui/label";
@@ -42,7 +40,7 @@ export function PlayerLoadingDialog() {
     loadProspectPlayersAction,
     initialUploadState,
   );
-  const [inputKey, setInputKey] = useState(Date.now());
+  const [inputKey, setInputKey] = useState(0);
 
   // MLB Sync state
   const [syncYear, setSyncYear] = useState<number>(new Date().getFullYear());
@@ -51,7 +49,7 @@ export function PlayerLoadingDialog() {
   useEffect(() => {
     if (uploadState.status === "success") {
       toast.success("Prospect players loaded successfully!");
-      setInputKey(Date.now());
+      setInputKey((prev) => prev + 1);
     } else if (uploadState.status === "error") {
       toast.error(uploadState.message || "Error loading players.");
     }
@@ -81,9 +79,7 @@ export function PlayerLoadingDialog() {
         </Button>
       </DialogTrigger>
       
-      <DialogPortal>
-        <DialogOverlay className="fixed inset-0 bg-black/50 backdrop-blur-xs" />
-        <DialogContent className="fixed top-1/2 left-1/2 w-[92vw] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg p-6 shadow-xl bg-background border">
+      <DialogContent className="w-[92vw] max-w-lg rounded-lg p-6 shadow-xl bg-background border">
           <DialogHeader className="mb-2">
             <DialogTitle>Prospect Ingestion & Sync</DialogTitle>
             <DialogDescription>
@@ -201,7 +197,6 @@ export function PlayerLoadingDialog() {
             </TabsContent>
           </Tabs>
         </DialogContent>
-      </DialogPortal>
     </Dialog>
   );
 }

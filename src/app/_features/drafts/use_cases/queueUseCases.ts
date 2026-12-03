@@ -1,12 +1,7 @@
-"use server";
+import "server-only";
 
-// Auth
-import { auth } from "@clerk/nextjs/server";
-
-// Types
+import { requireAuth } from "~/lib/auth";
 import { type QueuePlayers, type DraftablePlayers } from "../utils/draft";
-
-// Queries
 import {
   postPlayerToQueue,
   deletePlayerFromQueue,
@@ -14,45 +9,26 @@ import {
   updateQueueOrder,
   getQueueCount,
 } from "../database/queueQueries";
-import { getTeamSettings, updateTeamSettings } from "~/app/_features/team/database/queries";
+import {
+  getTeamSettings,
+  updateTeamSettings,
+} from "~/app/_features/team/database/queries";
 import { checkUserCanPick } from "../database/queries";
 import { executeAutoDraftPickUseCase } from "./draftUseCases";
 
-async function checkAuthorization() {
-  // Authorization
-  const user = await auth();
-  if (!user.userId) throw new Error("Not logged in");
-  return user;
-}
-
 export async function getMyQueueUseCase(): Promise<QueuePlayers[]> {
-  // Check if user is authenticated
-  const user = await checkAuthorization();
-  if (!user) {
-    throw new Error("User is not authenticated");
-  }
-  // This function should fetch the draft queue from the database
-  const myQueue = await getMyQueuePlayers(user.userId);
+  const userId = await requireAuth();
+  const myQueue = await getMyQueuePlayers(userId);
   if (!myQueue) {
     throw new Error("Error getting draft queue");
   }
-
   return myQueue as QueuePlayers[];
 }
 
 export async function addPlayerToQueueUseCase(playerToQueue: DraftablePlayers) {
-  // Use case to add player to queue
-  // Check if user is authenticated
-  const user = await checkAuthorization();
-  if (!user) {
-    throw new Error("User is not authenticated");
-  }
-
-  // Check if user is a team owner
-
-  // Add player to queue and revalidate the draft path
+  const userId = await requireAuth();
   try {
-    await postPlayerToQueue(playerToQueue.id, user.userId);
+    await postPlayerToQueue(playerToQueue.id, userId);
   } catch (error) {
     console.log(error);
     throw new Error("Error adding player to queue");
@@ -62,17 +38,9 @@ export async function addPlayerToQueueUseCase(playerToQueue: DraftablePlayers) {
 export async function removePlayerFromQueueUseCase(
   playerToRemove: DraftablePlayers,
 ) {
-  // Use case to remove player from queue
-  // Check if user is authenticated
-  const user = await checkAuthorization();
-  if (!user) {
-    throw new Error("User is not authenticated");
-  }
-  // Check if user is a team owner
-
-  // Remove player from queue and revalidate the draft path
+  const userId = await requireAuth();
   try {
-    await deletePlayerFromQueue(playerToRemove.id, user.userId);
+    await deletePlayerFromQueue(playerToRemove.id, userId);
   } catch (error) {
     console.log(error);
     throw new Error("Error removing player from queue");
@@ -82,13 +50,9 @@ export async function removePlayerFromQueueUseCase(
 export async function updateMyQueueOrderUseCase(
   queueOrder: { playerId: number; rank: number }[],
 ) {
-  const user = await checkAuthorization();
-  if (!user) {
-    throw new Error("User is not authenticated");
-  }
-
+  const userId = await requireAuth();
   try {
-    await updateQueueOrder(queueOrder, user.userId);
+    await updateQueueOrder(queueOrder, userId);
   } catch (error) {
     console.log("Error Updating Queue:", error);
     throw new Error("Error Updating Queue");
@@ -96,15 +60,16 @@ export async function updateMyQueueOrderUseCase(
 }
 
 export async function getMyAutoDraftSettingsUseCase() {
-  const user = await checkAuthorization();
-  if (!user.userId) throw new Error("Not logged in");
+  const userId = await requireAuth();
+  const team = await getTeamSettings(userId);
+  const queueCount = await getQueueCount(userId);
 
-  const team = await getTeamSettings(user.userId);
-  const queueCount = await getQueueCount(user.userId);
+  const autoDraftMode: "instant" | "safety_net" =
+    team?.autoDraftMode === "safety_net" ? "safety_net" : "instant";
 
   return {
     autoDraftEnabled: Boolean(team?.autoDraftEnabled),
-    autoDraftMode: (team?.autoDraftMode === "safety_net" ? "safety_net" : "instant") as "instant" | "safety_net",
+    autoDraftMode,
     queueCount,
     teamName: team?.name ?? "My Team",
   };
@@ -117,13 +82,13 @@ export async function updateMyAutoDraftSettingsUseCase({
   enabled: boolean;
   mode?: "instant" | "safety_net";
 }) {
-  const user = await checkAuthorization();
-  if (!user.userId) throw new Error("Not logged in");
-
-  const currentTeam = await getTeamSettings(user.userId);
+  const userId = await requireAuth();
+  const currentTeam = await getTeamSettings(userId);
   if (!currentTeam) throw new Error("Team not found for user");
 
-  const newMode = mode ?? (currentTeam.autoDraftMode === "safety_net" ? "safety_net" : "instant");
+  const newMode =
+    mode ??
+    (currentTeam.autoDraftMode === "safety_net" ? "safety_net" : "instant");
 
   await updateTeamSettings(
     {
@@ -133,13 +98,12 @@ export async function updateMyAutoDraftSettingsUseCase({
       autoDraftEnabled: enabled,
       autoDraftMode: newMode,
     },
-    user.userId,
+    userId,
   );
 
   let immediatePickResult = null;
-  // If enabled and instant mode, check if user is on clock to trigger pick immediately
   if (enabled && newMode === "instant") {
-    const userPick = await checkUserCanPick(user.userId);
+    const userPick = await checkUserCanPick(userId);
     if (userPick) {
       immediatePickResult = await executeAutoDraftPickUseCase({
         pickId: userPick.pickId,

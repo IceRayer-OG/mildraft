@@ -2,18 +2,20 @@ import "server-only";
 import { db } from "~/server/db";
 import { eq, notInArray, and, isNotNull, sql } from "drizzle-orm";
 import { draftPicks, pros, players } from "~/server/db/schema";
-import { ProPlayers } from "../utils/players";
+import { requireActiveDraftId } from "~/app/_features/drafts/database/queries";
+import { type ProPlayers } from "../utils/players";
 
-export async function getFreeAgents() {
+export async function getFreeAgents(draftId?: number, leagueId = 1) {
+    const targetDraftId = draftId ?? (await requireActiveDraftId(leagueId));
     const playersDrafted = db.select({pickedPlayer: draftPicks.playerId}).from(draftPicks)
         .where(
             and(
-                eq(draftPicks.draftId, 2), 
+                eq(draftPicks.draftId, targetDraftId), 
                 isNotNull(draftPicks.playerId),
             )
         );
     const playersOnTeams = db.select({playerOnTeam: players.proId}).from(players)
-        .where(eq(players.leagueId, 1));
+        .where(eq(players.leagueId, leagueId));
 
     const freeAgents = await db.select().from(pros)
         .where(

@@ -15,7 +15,7 @@ export default function Posts({
 }: {
   posts: Promise<Post[]>;
 }) {
-  const allPosts = posts ? use(posts) : [];
+  const allPosts = use(posts);
 
   if (!allPosts || allPosts.length === 0) {
     return (

@@ -15,13 +15,10 @@ import { DialogClose } from "~/_components/ui/dialog";
 import { ScrollArea, ScrollBar } from "~/_components/ui/scroll-area";
 import { Separator } from "~/_components/ui/separator";
 
-// Actions
-import { updateDraftSettingsAction } from "../../actions/leagueActions";
+import { updateDraftSettingsAction } from "~/app/_features/leagues/actions/leagueActions";
 
 // Types
-import { type DraftSettings, type LeagueData } from "../../utils/settings";
-
-export const experimental_ppr = true
+import { type DraftSettings, type LeagueData } from "~/app/_features/leagues/utils/settings";
 
 export function DraftSettingsForm({
   draftSettingsData,

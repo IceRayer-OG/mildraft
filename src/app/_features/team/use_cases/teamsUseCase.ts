@@ -1,119 +1,85 @@
-"use server";
-// Authentication
+import "server-only";
 import { auth } from "@clerk/nextjs/server";
 
-// Types
-import { 
-    type UnclaimedTeam,
-    type Team, 
-    type TeamPlayers 
+import { requireAuth } from "~/lib/auth";
+import {
+  type UnclaimedTeam,
+  type Team,
+  type TeamPlayers,
 } from "../utils/team";
-
-// DB Queries
-import { 
-    dropPlayerFromMyTeam, 
-    getAllTeamsInLeague, 
-    getMyTeam, 
-    getTeamIdByUserId, 
-    getTeamSettings,
-    getLeagueUnclaimedTeams,
-    postClaimTeam,
+import {
+  dropPlayerFromMyTeam,
+  getAllTeamsInLeague,
+  getMyTeam,
+  getTeamIdByUserId,
+  getTeamSettings,
+  getLeagueUnclaimedTeams,
+  postClaimTeam,
 } from "../database/queries";
 
-async function checkAuthentication() {
-    const user = await auth();
-    
-    if(!user.userId) {
-        throw new Error("User not authenticated")
-    }
-
-    return user;
-}
-
 export async function getMyTeamIdUseCase() {
-    const user = await checkAuthentication();
-
-    // Get users team id
-    const teamId = await getTeamIdByUserId(user.userId);
-    
-    // If no team id is found, return an empty array
-    if (!teamId) {
-        return [];
-    }
-
-    return teamId;
+  const userId = await requireAuth();
+  const teamId = await getTeamIdByUserId(userId);
+  if (!teamId) {
+    return [];
+  }
+  return teamId;
 }
-
 
 export async function getMyTeamUseCase() {
-    const user = await checkAuthentication();
-
-    // Get users team id
-    const teamId = await getTeamIdByUserId(user.userId);
-    
-    // If no team id is found, return an empty array
-    if (!teamId) {
-        return [];
-    }
-
-    const myTeam = await getMyTeam(user.userId);
-
-    return (myTeam) as TeamPlayers[];
+  const userId = await requireAuth();
+  const team = await getTeamSettings(userId);
+  if (!team) {
+    return [];
+  }
+  const myTeam = await getMyTeam(userId);
+  return myTeam as TeamPlayers[];
 }
 
 export async function dropPlayerFromMyTeamUseCase(playerId: number) {
-    const user = await checkAuthentication();
-
-    await dropPlayerFromMyTeam(playerId, user.userId);
-
-    return true;
+  const userId = await requireAuth();
+  await dropPlayerFromMyTeam(playerId, userId);
+  return true;
 }
 
 export async function getLeagueTeamsUseCase() {
-    await checkAuthentication();
-    // DB Call to get all teams
-    const allTeams = await getAllTeamsInLeague();
-    // Check if the query was successful
-    if(allTeams === null) throw new Error("Error getting your League's team");
-    // Return the data
-    return allTeams as Team[];
+  await requireAuth();
+  const allTeams = await getAllTeamsInLeague();
+  if (allTeams === null) throw new Error("Error getting your League's team");
+  return allTeams as Team[];
 }
 
-export async function getMyTeamInfoUseCase(): Promise<Team> {
-    const user = await checkAuthentication();
-
-    // Get users team id
-    // const teamId = await getTeamIdByUserId(user.userId);
-
-    const myTeamInfo = await getTeamSettings(user.userId);
-
-    return myTeamInfo as Team;
+export async function getMyTeamInfoUseCase(): Promise<Team | null> {
+  const userId = await requireAuth();
+  const myTeamInfo = await getTeamSettings(userId);
+  if (!myTeamInfo) return null;
+  return myTeamInfo as Team;
 }
 
 export async function getLeagueUnclaimedTeamsUseCase() {
-    const unclaimedTeams = await getLeagueUnclaimedTeams();
-
-    return unclaimedTeams as UnclaimedTeam[];
+  const unclaimedTeams = await getLeagueUnclaimedTeams();
+  return unclaimedTeams as UnclaimedTeam[];
 }
 
-export async function claimTeamUseCase(claimedTeam: UnclaimedTeam){
-    const { userId , redirectToSignIn }  = await auth();
+export async function claimTeamUseCase(claimedTeam: UnclaimedTeam) {
+  const { userId } = await auth();
+  if (!userId) {
+    return {
+      status: "error",
+      message: "You must be signed in to claim a team.",
+    };
+  }
 
-    if(!userId) return redirectToSignIn();
+  const result = await postClaimTeam(claimedTeam.id, userId);
+  if (!result.ok) {
+    return {
+      status: "error",
+      message: result.reason,
+    };
+  }
 
-    const response = {
-        message: `${claimedTeam.name} claimed successfully`,
-        status: "success"
-    }
-
-    const claimedTeamResult = await postClaimTeam(claimedTeam.id, userId);
-
-    if(!claimedTeamResult) {
-        response.message = `Failed to claim team ${claimedTeam.name}`;
-        response.status = "error";
-    }
-
-    return response;
-
-    
+  return {
+    status: "success",
+    message: `${result.name} claimed successfully`,
+  };
 }
