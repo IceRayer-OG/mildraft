@@ -85,8 +85,13 @@ function SortableHeader<TData extends RowData, TValue>({
   );
 }
 
-export function TeamDataTable({ data }: { data: TeamPlayers[] }) {
-
+export function TeamDataTable({
+  data,
+  isReadOnly = false,
+}: {
+  data: TeamPlayers[];
+  isReadOnly?: boolean;
+}) {
   const teamColumns = useMemo(
     () =>
       columnHelper.columns([
@@ -209,41 +214,45 @@ export function TeamDataTable({ data }: { data: TeamPlayers[] }) {
             ),
           },
         ),
-        columnHelper.display({
-          id: "actions",
-          header: () => (
-            <span className="font-semibold text-xs tracking-wider uppercase text-muted-foreground text-right block pr-2">
-              Actions
-            </span>
-          ),
-          cell: ({ row }) => {
-            const player = row.original;
-            return (
-              <div className="flex items-center justify-end pr-1">
-                <TooltipProvider delayDuration={150}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => dropPlayer(player)}
-                        className="h-8 px-2.5 text-xs text-rose-600 dark:text-rose-300 hover:text-rose-700 dark:hover:text-white hover:bg-rose-500/10 dark:hover:bg-rose-950/40 border border-rose-500/20 hover:border-rose-500/50 cursor-pointer"
-                      >
-                        <UserMinus className="size-3.5 mr-1" />
-                        Drop
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent className="bg-popover border border-border dark:border-white/15 text-popover-foreground">
-                      Drop {player.pros.playerName} from roster
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </div>
-            );
-          },
-        }),
+        ...(isReadOnly
+          ? []
+          : [
+              columnHelper.display({
+                id: "actions",
+                header: () => (
+                  <span className="font-semibold text-xs tracking-wider uppercase text-muted-foreground text-right block pr-2">
+                    Actions
+                  </span>
+                ),
+                cell: ({ row }) => {
+                  const player = row.original;
+                  return (
+                    <div className="flex items-center justify-end pr-1">
+                      <TooltipProvider delayDuration={150}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => dropPlayer(player)}
+                              className="h-8 px-2.5 text-xs text-rose-600 dark:text-rose-300 hover:text-rose-700 dark:hover:text-white hover:bg-rose-500/10 dark:hover:bg-rose-950/40 border border-rose-500/20 hover:border-rose-500/50 cursor-pointer"
+                            >
+                              <UserMinus className="size-3.5 mr-1" />
+                              Drop
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent className="bg-popover border border-border dark:border-white/15 text-popover-foreground">
+                            Drop {player.pros.playerName} from roster
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </div>
+                  );
+                },
+              }),
+            ]),
       ]),
-    [],
+    [isReadOnly],
   );
 
   const table = useAppTable({

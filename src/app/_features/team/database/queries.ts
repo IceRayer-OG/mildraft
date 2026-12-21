@@ -65,19 +65,21 @@ export async function getMyTeam(userId: string) {
 
   if(myTeamId === undefined) throw new Error("No team found");
 
-  const myTeam = await db.select().from(players)
+  return getTeamRosterById(myTeamId.id);
+}
+
+export async function getTeamRosterById(teamId: number) {
+  return db
+    .select()
+    .from(players)
     .leftJoin(pros, eq(players.proId, pros.id))
-    .where(eq(players.teamId, myTeamId.id)
-  );
-
-  // if(!myTeam[0]?.player.id) throw new Error("No players found")
-
-  return myTeam;
+    .where(eq(players.teamId, teamId));
 }
 
 export async function getAllTeamsInLeague() {
   const leagueTeams = await db.select().from(teams)
-    .where(eq(teams.leagueId, 1));
+    .where(eq(teams.leagueId, 1))
+    .orderBy(asc(teams.name));
 
   return leagueTeams;
 }

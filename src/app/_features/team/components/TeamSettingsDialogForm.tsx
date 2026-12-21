@@ -2,7 +2,7 @@
 // React
 import { useActionState, useEffect } from "react";
 import Form from "next/form";
-import { PopoverClose } from "@radix-ui/react-popover";
+import { Settings } from "lucide-react";
 
 // UI Components
 import {
@@ -53,7 +53,15 @@ export function TeamSettingsDialogForm({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline">Settings</Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Team settings"
+          title="Team settings"
+          className="size-8 text-muted-foreground hover:text-foreground cursor-pointer"
+        >
+          <Settings className="size-4" />
+        </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader className="items-center">
@@ -181,13 +189,11 @@ export function TeamSettingsDialogForm({
               </Button>
             )}
             <DialogClose asChild>
-              <PopoverClose asChild>
-                {content.status === "success" ? (
-                  <Button variant="destructive" type="reset">Close</Button>
-                ) : (
-                  <Button variant="destructive" type="reset">Cancel</Button>
-                )}
-              </PopoverClose>
+              {content.status === "success" ? (
+                <Button variant="destructive" type="reset">Close</Button>
+              ) : (
+                <Button variant="destructive" type="reset">Cancel</Button>
+              )}
             </DialogClose>
           </DialogFooter>
         </Form>

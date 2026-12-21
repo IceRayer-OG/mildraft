@@ -8,13 +8,15 @@ import {
   getLeagueTeamsUseCase,
   getMyTeamInfoUseCase,
   getMyTeamUseCase,
+  getTeamInfoByIdUseCase,
+  getTeamRosterByIdUseCase,
   getLeagueUnclaimedTeamsUseCase,
   claimTeamUseCase,
   getMyTeamIdUseCase,
 } from "../use_cases/teamsUseCase";
 import { unclaimedTeamSchema, type UnclaimedTeam } from "../utils/team";
 
-const playerIdSchema = z.number().int().positive();
+const idSchema = z.number().int().positive();
 
 export async function getMyTeamIdAction() {
   return getMyTeamIdUseCase();
@@ -24,10 +26,20 @@ export async function getMyTeamAction() {
   return getMyTeamUseCase();
 }
 
+export async function getTeamInfoByIdAction(teamId: number) {
+  const validTeamId = idSchema.parse(teamId);
+  return getTeamInfoByIdUseCase(validTeamId);
+}
+
+export async function getTeamRosterByIdAction(teamId: number) {
+  const validTeamId = idSchema.parse(teamId);
+  return getTeamRosterByIdUseCase(validTeamId);
+}
+
 export async function dropPlayerFromMyTeamAction(playerId: number) {
-  const validPlayerId = playerIdSchema.parse(playerId);
+  const validPlayerId = idSchema.parse(playerId);
   const dropPlayer = await dropPlayerFromMyTeamUseCase(validPlayerId);
-  revalidatePath("/league/team");
+  revalidatePath("/league/team/[teamId]", "page");
   return dropPlayer;
 }
 

@@ -12,7 +12,9 @@ import {
   getAllTeamsInLeague,
   getMyTeam,
   getTeamIdByUserId,
+  getTeamRosterById,
   getTeamSettings,
+  getTeamSettingsById,
   getLeagueUnclaimedTeams,
   postClaimTeam,
 } from "../database/queries";
@@ -54,6 +56,19 @@ export async function getMyTeamInfoUseCase(): Promise<Team | null> {
   const myTeamInfo = await getTeamSettings(userId);
   if (!myTeamInfo) return null;
   return myTeamInfo as Team;
+}
+
+export async function getTeamInfoByIdUseCase(teamId: number): Promise<Team | null> {
+  await requireAuth();
+  const team = await getTeamSettingsById(teamId);
+  if (!team) return null;
+  return team as Team;
+}
+
+export async function getTeamRosterByIdUseCase(teamId: number): Promise<TeamPlayers[]> {
+  await requireAuth();
+  const roster = await getTeamRosterById(teamId);
+  return roster as TeamPlayers[];
 }
 
 export async function getLeagueUnclaimedTeamsUseCase() {

@@ -62,6 +62,6 @@ export async function updateMyAutoDraftSettingsAction(options: {
   const parsed = autoDraftSettingsInputSchema.parse(options);
   const result = await updateMyAutoDraftSettingsUseCase(parsed);
   revalidatePath("/league/draft");
-  revalidatePath("/league/team");
+  revalidatePath("/league/team/[teamId]", "page");
   return result;
 }
