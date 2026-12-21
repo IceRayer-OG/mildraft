@@ -1,12 +1,13 @@
 import "server-only";
 import { db } from "~/server/db";
-import { leagues, settings, draftSettings } from "~/server/db/schema";
-import { eq, and } from "drizzle-orm";
+import { leagues, settings, draftSettings, teams } from "~/server/db/schema";
+import { eq, and, isNotNull, asc } from "drizzle-orm";
 import {
   type LeagueSettings,
   type DraftSettings,
   type TeamSettings,
   type LeagueData,
+  type LeagueCoCommissionerData,
 } from "../utils/settings";
 import { convertToUTC } from "../utils/date-utils";
 
@@ -51,6 +52,57 @@ export async function updateLeagueSettings(
       })
       .where(eq(leagues.id, leagueData.leagueId));
   });
+
+  return true;
+}
+
+export async function getLeagueCoCommissioners(
+  leagueData: LeagueData,
+): Promise<LeagueCoCommissionerData> {
+  const [row] = await db
+    .select({
+      commissioner: leagues.commissioner,
+      coCommissioners: leagues.coCommissioners,
+    })
+    .from(leagues)
+    .where(eq(leagues.id, leagueData.leagueId))
+    .limit(1);
+
+  if (!row) throw new Error("League not found");
+
+  const teamRows = await db
+    .select({
+      teamId: teams.id,
+      teamName: teams.name,
+      ownerId: teams.ownerId,
+    })
+    .from(teams)
+    .where(
+      and(eq(teams.leagueId, leagueData.leagueId), isNotNull(teams.ownerId)),
+    )
+    .orderBy(asc(teams.name));
+
+  const candidates = teamRows
+    .filter(
+      (t): t is { teamId: number; teamName: string; ownerId: string } =>
+        Boolean(t.ownerId) && t.ownerId !== row.commissioner,
+    );
+
+  return {
+    commissioner: row.commissioner,
+    coCommissioners: row.coCommissioners ?? [],
+    candidates,
+  };
+}
+
+export async function updateLeagueCoCommissioners(
+  coCommissioners: string[],
+  leagueData: LeagueData,
+): Promise<boolean> {
+  await db
+    .update(leagues)
+    .set({ coCommissioners })
+    .where(eq(leagues.id, leagueData.leagueId));
 
   return true;
 }

@@ -68,7 +68,10 @@ export const leagues = createTable(
     name: varchar("name", { length: 256 }),
     abbreviation: varchar("abbreviation", { length: 4 }),
     commissioner: varchar("commissioner", { length: 256 }),
-    coCommissioner: varchar("co_commissioner", { length: 256 }),
+    coCommissioners: varchar("co_commissioners", { length: 256 })
+      .array()
+      .notNull()
+      .default(sql`ARRAY[]::varchar[]`),
     timezone: varchar("time_zone", { length: 256 }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .default(sql`CURRENT_TIMESTAMP`)

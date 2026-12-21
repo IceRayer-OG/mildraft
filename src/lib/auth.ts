@@ -10,7 +10,7 @@ const getLeagueCommissioners = cache(async (leagueId: number) => {
   const [league] = await db
     .select({
       commissioner: leagues.commissioner,
-      coCommissioner: leagues.coCommissioner,
+      coCommissioners: leagues.coCommissioners,
     })
     .from(leagues)
     .where(eq(leagues.id, leagueId))
@@ -31,7 +31,7 @@ export async function requireAuth(): Promise<string> {
 }
 
 /**
- * Returns true if the currently authenticated user matches `commissioner` or `co_commissioner`
+ * Returns true if the currently authenticated user matches `commissioner` or `co_commissioners`
  * on the target `mildraft_league` row in Postgres.
  */
 export async function isCommissionerUser(leagueId = 1): Promise<boolean> {
@@ -42,7 +42,8 @@ export async function isCommissionerUser(leagueId = 1): Promise<boolean> {
   if (!league) return false;
 
   return (
-    league.commissioner === userId || league.coCommissioner === userId
+    league.commissioner === userId ||
+    league.coCommissioners.includes(userId)
   );
 }
 
@@ -58,7 +59,8 @@ export async function checkCommissionerAuthorization(
 
   if (
     !league ||
-    (league.commissioner !== userId && league.coCommissioner !== userId)
+    (league.commissioner !== userId &&
+      !league.coCommissioners.includes(userId))
   ) {
     throw new Error("Forbidden: Commissioner privileges required.");
   }
