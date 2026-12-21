@@ -35,7 +35,7 @@ export async function updateTeamSettingsAction(
   }
 
   const response = await updateTeamSettingsUseCase(parsed.data);
-  revalidatePath("/league/team");
+  revalidatePath("/league/team/[teamId]", "page");
   revalidatePath("/league/draft");
   return response;
 }
