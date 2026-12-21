@@ -10,11 +10,21 @@ export const queueDraftPickSchema = z.object({
     abbreviation: z.string(),
     autoDraftEnabled: z.boolean().nullable().optional(),
   }),
+  originalTeam: z
+    .object({
+      id: z.number(),
+      name: z.string(),
+      abbreviation: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
   draft_pick: z.object({
     id: z.number(),
     pickNumber: z.number(),
+    round: z.number().nullable().optional(),
     leagueId: z.number(),
     draftId: z.number(),
+    originalTeamId: z.number().nullable().optional(),
     status: status,
     clockEndsAt: z.date(),
   }),
@@ -119,6 +129,108 @@ export const draftResultsSchema = z.object({
   teamName: z.string(),
   playerName: z.string(),
 });
+
+export const draftOrderSlotInputSchema = z.object({
+  teamId: z.number().int().positive(),
+  slotNumber: z.number().int().positive(),
+  pickCount: z.number().int().min(0).max(50).nullable().optional(),
+});
+
+export const saveDraftOrderInputSchema = z.object({
+  draftId: optionalPositiveIntSchema,
+  slots: z.array(draftOrderSlotInputSchema).min(1).max(64),
+});
+
+export const stagedDraftPickSchema = z.object({
+  pickNumber: z.number().int().positive(),
+  round: z.number().int().positive().nullable().optional(),
+  teamId: z.number().int().positive(),
+  originalTeamId: z.number().int().positive(),
+});
+
+export const createDraftPicksInputSchema = z.object({
+  draftId: optionalPositiveIntSchema,
+  picks: z.array(stagedDraftPickSchema).min(1).max(1000),
+});
+
+export const tradeDraftPickInputSchema = z.object({
+  draftId: optionalPositiveIntSchema,
+  pickId: positiveIntSchema,
+  newTeamId: positiveIntSchema,
+});
+
+export const deleteDraftPickInputSchema = z.object({
+  draftId: optionalPositiveIntSchema,
+  pickId: positiveIntSchema,
+});
+
+export type DraftOrderSlotInput = z.infer<typeof draftOrderSlotInputSchema>;
+export type StagedDraftPick = z.infer<typeof stagedDraftPickSchema>;
+
+export interface DraftOrderEntry {
+  id: number;
+  draftId: number;
+  leagueId: number;
+  teamId: number;
+  slotNumber: number;
+  pickCount: number | null;
+  teamName: string;
+  teamAbbreviation: string | null;
+}
+
+/**
+ * Computes contiguous draft picks from a base team order, round count, and
+ * snake/linear mode. Teams with a lower `pickCount` drop out in later rounds.
+ */
+export function buildStagedDraftPicks({
+  slots,
+  defaultRounds,
+  snakeDraft,
+}: {
+  slots: DraftOrderSlotInput[];
+  defaultRounds: number;
+  snakeDraft: boolean;
+}): StagedDraftPick[] {
+  if (slots.length === 0 || defaultRounds < 1) {
+    return [];
+  }
+
+  const sortedSlots = [...slots].sort((a, b) => a.slotNumber - b.slotNumber);
+  const maxRounds = Math.max(
+    defaultRounds,
+    ...sortedSlots.map((slot) => slot.pickCount ?? defaultRounds),
+  );
+
+  const generatedByTeam = new Map<number, number>();
+  const picks: StagedDraftPick[] = [];
+  let pickNumber = 1;
+
+  for (let round = 1; round <= maxRounds; round++) {
+    const roundSlots =
+      snakeDraft && round % 2 === 0 ? [...sortedSlots].reverse() : sortedSlots;
+
+    for (const slot of roundSlots) {
+      const targetCount = slot.pickCount ?? defaultRounds;
+      const currentCount = generatedByTeam.get(slot.teamId) ?? 0;
+
+      if (currentCount >= targetCount) {
+        continue;
+      }
+
+      picks.push({
+        pickNumber,
+        round,
+        teamId: slot.teamId,
+        originalTeamId: slot.teamId,
+      });
+
+      generatedByTeam.set(slot.teamId, currentCount + 1);
+      pickNumber += 1;
+    }
+  }
+
+  return picks;
+}
 
 export type QueueDraftPick = z.infer<typeof queueDraftPickSchema>;
 export type DraftablePlayers = z.infer<typeof draftablePlayersSchema>;

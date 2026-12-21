@@ -9,13 +9,21 @@ import { normalizeDiacritics } from "~/lib/utils";
 import { db } from "~/server/db";
 import { pros } from "~/server/db/schema";
 import {
+  type DraftOrderEntry,
+  type DraftOrderSlotInput,
   type DraftResults,
   type CompletedDraftPicks,
   type DraftablePlayers,
   type QueueDraftPick,
+  type StagedDraftPick,
 } from "../utils/draft";
 import {
+  getDraftOrder,
   getDraftPicks,
+  saveDraftOrderTransaction,
+  createDraftPicksTransaction,
+  reassignDraftPickTeam,
+  deleteDraftPickAndRenumber,
   submitDraftPickTransaction,
   submitWriteInPickTransaction,
   undoDraftPick,
@@ -404,6 +412,50 @@ export async function addNewDraftPickUseCase(
   await checkCommissionerAuthorization();
   const targetDraftId = draftId ?? (await requireActiveDraftId());
   return insertNewDraftPick(targetDraftId, teamName);
+}
+
+export async function getDraftOrderUseCase(
+  draftId?: number,
+): Promise<DraftOrderEntry[]> {
+  const targetDraftId = draftId ?? (await requireActiveDraftId());
+  return getDraftOrder(targetDraftId);
+}
+
+export async function saveDraftOrderUseCase(
+  slots: DraftOrderSlotInput[],
+  draftId?: number,
+) {
+  await checkCommissionerAuthorization();
+  const targetDraftId = draftId ?? (await requireActiveDraftId());
+  return saveDraftOrderTransaction(targetDraftId, slots);
+}
+
+export async function createDraftPicksUseCase(
+  picks: StagedDraftPick[],
+  draftId?: number,
+) {
+  await checkCommissionerAuthorization();
+  const targetDraftId = draftId ?? (await requireActiveDraftId());
+  return createDraftPicksTransaction(targetDraftId, picks);
+}
+
+export async function tradeDraftPickUseCase(
+  pickId: number,
+  newTeamId: number,
+  draftId?: number,
+) {
+  await checkCommissionerAuthorization();
+  const targetDraftId = draftId ?? (await requireActiveDraftId());
+  return reassignDraftPickTeam(targetDraftId, pickId, newTeamId);
+}
+
+export async function deleteDraftPickUseCase(
+  pickId: number,
+  draftId?: number,
+) {
+  await checkCommissionerAuthorization();
+  const targetDraftId = draftId ?? (await requireActiveDraftId());
+  return deleteDraftPickAndRenumber(targetDraftId, pickId);
 }
 
 export async function getDraftResultsUseCase(draftId: number) {

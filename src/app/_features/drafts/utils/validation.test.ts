@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   autoDraftSettingsInputSchema,
+  buildStagedDraftPicks,
   playerActionInputSchema,
   reorderQueueSchema,
   writeInPlayerInputSchema,
@@ -113,6 +114,54 @@ describe("Server Action Zod boundary schemas", () => {
         autoDraftMode: "instant",
       }).success,
       true,
+    );
+  });
+
+  it("builds linear and snake draft picks with unequal per-team pick counts", () => {
+    const slots = [
+      { teamId: 1, slotNumber: 1, pickCount: 2 },
+      { teamId: 2, slotNumber: 2, pickCount: null },
+      { teamId: 3, slotNumber: 3, pickCount: 4 },
+    ];
+
+    const linear = buildStagedDraftPicks({
+      slots,
+      defaultRounds: 3,
+      snakeDraft: false,
+    });
+    assert.deepEqual(
+      linear.map((p) => ({ n: p.pickNumber, r: p.round, t: p.teamId })),
+      [
+        { n: 1, r: 1, t: 1 },
+        { n: 2, r: 1, t: 2 },
+        { n: 3, r: 1, t: 3 },
+        { n: 4, r: 2, t: 1 },
+        { n: 5, r: 2, t: 2 },
+        { n: 6, r: 2, t: 3 },
+        { n: 7, r: 3, t: 2 },
+        { n: 8, r: 3, t: 3 },
+        { n: 9, r: 4, t: 3 },
+      ],
+    );
+
+    const snake = buildStagedDraftPicks({
+      slots,
+      defaultRounds: 3,
+      snakeDraft: true,
+    });
+    assert.deepEqual(
+      snake.map((p) => ({ n: p.pickNumber, r: p.round, t: p.teamId })),
+      [
+        { n: 1, r: 1, t: 1 },
+        { n: 2, r: 1, t: 2 },
+        { n: 3, r: 1, t: 3 },
+        { n: 4, r: 2, t: 3 },
+        { n: 5, r: 2, t: 2 },
+        { n: 6, r: 2, t: 1 },
+        { n: 7, r: 3, t: 2 },
+        { n: 8, r: 3, t: 3 },
+        { n: 9, r: 4, t: 3 },
+      ],
     );
   });
 });

@@ -66,6 +66,15 @@ export default function DraftQueueList({
                     <p className="text-xs font-medium text-foreground max-w-[100px] truncate">
                       {pick.team.name}
                     </p>
+                    {pick.originalTeam &&
+                      pick.originalTeam.id !== pick.team.id && (
+                        <span
+                          title={`Traded from ${pick.originalTeam.name}`}
+                          className="text-[10px] font-medium text-sky-600 dark:text-sky-400 shrink-0"
+                        >
+                          (via {pick.originalTeam.abbreviation ?? pick.originalTeam.name})
+                        </span>
+                      )}
                     {pick.team.autoDraftEnabled && (
                       <span
                         title="Auto-Draft Enabled"
