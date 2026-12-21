@@ -14,6 +14,8 @@ import {
   getLeagueTeamSettings,
   getDraftSettings,
   getDraftPageDetails,
+  getLeagueCoCommissioners,
+  updateLeagueCoCommissioners,
 } from "../database/queries";
 import {
   formatDateToLeagueTimezone,
@@ -229,6 +231,47 @@ export async function updateTeamSettingsUseCase(
       status: "error",
       message: "Failed to update team settings",
       data: teamData,
+    };
+  }
+}
+
+export async function getLeagueCoCommissionersUseCase(leagueData: LeagueData) {
+  await checkCommissionerAuthorization(leagueData.leagueId);
+
+  try {
+    return await getLeagueCoCommissioners(leagueData);
+  } catch (error) {
+    console.error("Failed to get league co-commissioners:", error);
+    return { commissioner: null, coCommissioners: [], candidates: [] };
+  }
+}
+
+export async function updateLeagueCoCommissionersUseCase(
+  coCommissioners: string[],
+  leagueData: LeagueData,
+) {
+  await checkCommissionerAuthorization(leagueData.leagueId);
+
+  try {
+    const current = await getLeagueCoCommissioners(leagueData);
+    const uniqueCoCommissioners = Array.from(
+      new Set(
+        coCommissioners.filter((id) => id && id !== current.commissioner),
+      ),
+    );
+
+    await updateLeagueCoCommissioners(uniqueCoCommissioners, leagueData);
+    return {
+      status: "success" as const,
+      message: "Co-commissioners updated successfully",
+      data: uniqueCoCommissioners,
+    };
+  } catch (error) {
+    console.error("Failed to update co-commissioners:", error);
+    return {
+      status: "error" as const,
+      message: "Failed to update co-commissioners",
+      data: coCommissioners,
     };
   }
 }

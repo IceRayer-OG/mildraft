@@ -19,6 +19,7 @@ import { DraftHistoryDialog } from "~/app/_features/drafts/components/DraftHisto
 // Server actions & auth
 import {
   getDraftablePlayersAction,
+  getDraftOrderAction,
   getDraftPicksListAction,
   getActiveDraftAction,
 } from "~/app/_features/drafts/actions/draftActions";
@@ -26,6 +27,7 @@ import { getLeagueTeamsAction } from "~/app/_features/team/actions/teamActions";
 import {
   getDraftDetailsAction,
   getDraftPageDetailsAction,
+  getDraftSettingsAction,
 } from "~/app/_features/leagues/actions/leagueActions";
 import { isCommissionerUser } from "~/lib/auth";
 
@@ -45,15 +47,19 @@ export default async function DraftPage() {
   const [
     draftablePlayers,
     draftPicks,
+    draftOrder,
     allTeams,
     userDraftDetails,
+    draftSettings,
     draftDetails,
     isCommissioner,
   ] = await Promise.all([
     getDraftablePlayersAction(draftId),
     getDraftPicksListAction(draftId),
+    getDraftOrderAction(draftId),
     getLeagueTeamsAction(),
     getDraftDetailsAction(leagueData),
+    getDraftSettingsAction(leagueData),
     getDraftPageDetailsAction(leagueData),
     isCommissionerUser(),
   ]);
@@ -131,8 +137,9 @@ export default async function DraftPage() {
                 <div className="flex items-center gap-2 text-muted-foreground text-sm pl-3 h-full">
                   <Clock className="size-4 shrink-0 text-amber-500 dark:text-amber-400" />
                   <span>
-                    The {draftYear} Draft has not started yet. Draft order has
-                    not been established.
+                    {draftOrder.length > 0
+                      ? `The ${draftYear} Draft order is set. Picks have not been created yet.`
+                      : `The ${draftYear} Draft has not started yet. Draft order has not been established.`}
                   </span>
                 </div>
               )}
@@ -144,8 +151,11 @@ export default async function DraftPage() {
           <div className="p-0 place-content-center">
             <DraftOrderDialog
               draftOrderList={draftPicks}
+              savedDraftOrder={draftOrder}
               leagueTeams={allTeams}
               draftId={draftId}
+              draftStatus={activeDraft.status}
+              snakeDraft={draftSettings.snakeDraft}
               isCompleted={isDraftCompleted}
             />
           </div>

@@ -15,6 +15,7 @@ import {
   getLeagueSettingsAction,
   getTeamSettingsAction,
   getDraftSettingsAction,
+  getLeagueCoCommissionersAction,
 } from "../actions/leagueActions";
 import { getActiveDraftAction } from "~/app/_features/drafts/actions/draftActions";
 import { isCommissionerUser } from "~/lib/auth";
@@ -31,10 +32,16 @@ export async function SettingDialog() {
     draftId: activeDraft?.id ?? 1,
   };
 
-  const [teamData, leagueSettingsData, draftSettingsData] = await Promise.all([
+  const [
+    teamData,
+    leagueSettingsData,
+    draftSettingsData,
+    coCommissionersData,
+  ] = await Promise.all([
     getTeamSettingsAction(leagueData),
     getLeagueSettingsAction(leagueData),
     getDraftSettingsAction(leagueData),
+    getLeagueCoCommissionersAction(leagueData),
   ]);
 
   return (
@@ -54,6 +61,7 @@ export async function SettingDialog() {
           leagueData={leagueData}
           leagueSettingsData={leagueSettingsData}
           draftSettingsData={draftSettingsData}
+          coCommissionersData={coCommissionersData}
         />
       </DialogContent>
     </Dialog>

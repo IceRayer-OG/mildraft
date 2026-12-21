@@ -67,8 +67,25 @@ export const leagueDataSchema = z.object({
   draftId: z.number().int().positive(),
 });
 
+export const coCommissionersSchema = z.object({
+  coCommissioners: z.array(z.string().trim().min(1).max(256)),
+});
+
+export interface CoCommissionerCandidate {
+  teamId: number;
+  teamName: string;
+  ownerId: string;
+}
+
+export interface LeagueCoCommissionerData {
+  commissioner: string | null;
+  coCommissioners: string[];
+  candidates: CoCommissionerCandidate[];
+}
+
 export type LeagueSettings = z.infer<typeof leagueSettingsSchema>;
 export type DraftSettings = z.infer<typeof draftSettingsSchema>;
 export type TeamSettings = z.infer<typeof teamSettingsSchema>;
 export type LeagueData = z.infer<typeof leagueDataSchema>;
 export type DraftPageDetails = z.infer<typeof draftPageDetails>;
+export type CoCommissionersSettings = z.infer<typeof coCommissionersSchema>;

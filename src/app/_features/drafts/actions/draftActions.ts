@@ -11,15 +11,26 @@ import {
   getDraftPicksListUseCase,
   undoDraftPickUseCase,
   addNewDraftPickUseCase,
+  getDraftOrderUseCase,
+  saveDraftOrderUseCase,
+  createDraftPicksUseCase,
+  tradeDraftPickUseCase,
+  deleteDraftPickUseCase,
   getDraftResultsUseCase,
 } from "../use_cases/draftUseCases";
 import {
+  createDraftPicksInputSchema,
+  deleteDraftPickInputSchema,
   optionalPositiveIntSchema,
   playerActionInputSchema,
   positiveIntSchema,
+  saveDraftOrderInputSchema,
+  tradeDraftPickInputSchema,
   writeInPlayerInputSchema,
   type CompletedDraftPicks,
   type DraftablePlayers,
+  type DraftOrderSlotInput,
+  type StagedDraftPick,
 } from "../utils/draft";
 import z from "zod";
 
@@ -118,6 +129,53 @@ export async function addNewDraftPickAction(teamName: string, draftId?: number) 
   );
   revalidatePath("/league/draft");
   return teamSelected;
+}
+
+export async function getDraftOrderAction(draftId?: number) {
+  await requireAuth();
+  const validDraftId = optionalPositiveIntSchema.parse(draftId);
+  return getDraftOrderUseCase(validDraftId);
+}
+
+export async function saveDraftOrderAction(
+  slots: DraftOrderSlotInput[],
+  draftId?: number,
+) {
+  const parsed = saveDraftOrderInputSchema.parse({ slots, draftId });
+  const saved = await saveDraftOrderUseCase(parsed.slots, parsed.draftId);
+  revalidatePath("/league/draft");
+  return saved;
+}
+
+export async function createDraftPicksAction(
+  picks: StagedDraftPick[],
+  draftId?: number,
+) {
+  const parsed = createDraftPicksInputSchema.parse({ picks, draftId });
+  const created = await createDraftPicksUseCase(parsed.picks, parsed.draftId);
+  revalidatePath("/league/draft");
+  return created;
+}
+
+export async function tradeDraftPickAction(
+  pickId: number,
+  newTeamId: number,
+  draftId?: number,
+) {
+  const parsed = tradeDraftPickInputSchema.parse({ pickId, newTeamId, draftId });
+  const newTeamName = await tradeDraftPickUseCase(
+    parsed.pickId,
+    parsed.newTeamId,
+    parsed.draftId,
+  );
+  revalidatePath("/league/draft");
+  return newTeamName;
+}
+
+export async function deleteDraftPickAction(pickId: number, draftId?: number) {
+  const parsed = deleteDraftPickInputSchema.parse({ pickId, draftId });
+  await deleteDraftPickUseCase(parsed.pickId, parsed.draftId);
+  revalidatePath("/league/draft");
 }
 
 export async function getDraftResultsAction(draftId: number) {

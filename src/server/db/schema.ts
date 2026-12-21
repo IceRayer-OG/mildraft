@@ -68,7 +68,10 @@ export const leagues = createTable(
     name: varchar("name", { length: 256 }),
     abbreviation: varchar("abbreviation", { length: 4 }),
     commissioner: varchar("commissioner", { length: 256 }),
-    coCommissioner: varchar("co_commissioner", { length: 256 }),
+    coCommissioners: varchar("co_commissioners", { length: 256 })
+      .array()
+      .notNull()
+      .default(sql`ARRAY[]::varchar[]`),
     timezone: varchar("time_zone", { length: 256 }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .default(sql`CURRENT_TIMESTAMP`)
@@ -157,11 +160,41 @@ export const drafts = createTable(
   ],
 );
 
+export const draftOrders = createTable(
+  `draft_order`,
+  {
+    id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
+    leagueId: integer("league_id")
+      .references(() => leagues.id)
+      .notNull(),
+    draftId: integer("draft_id")
+      .references(() => drafts.id)
+      .notNull(),
+    teamId: integer("team_id")
+      .references(() => teams.id)
+      .notNull(),
+    slotNumber: integer("slot_number").notNull(),
+    pickCount: integer("pick_count"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(
+      () => new Date(),
+    ),
+  },
+  (example) => [
+    index("draft_order_draft_slot_idx").on(example.draftId, example.slotNumber),
+    unique("draft_order_slot_unique").on(example.draftId, example.slotNumber),
+    unique("draft_order_team_unique").on(example.draftId, example.teamId),
+  ],
+);
+
 export const draftPicks = createTable(
   `draft_pick`,
   {
     id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
     pickNumber: integer("pick_number").notNull(),
+    round: integer("round"),
     leagueId: integer("league_id")
       .references(() => leagues.id)
       .notNull(),
@@ -172,6 +205,7 @@ export const draftPicks = createTable(
     teamId: integer("team_id")
       .references(() => teams.id)
       .notNull(),
+    originalTeamId: integer("original_team_id").references(() => teams.id),
     isWriteIn: boolean("is_write_in").default(false),
     writeInName: varchar("write_in", { length: 256 }),
     pickMade: boolean("pick_made").default(false),

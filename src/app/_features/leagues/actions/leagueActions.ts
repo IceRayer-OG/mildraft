@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { requireAuth } from "~/lib/auth";
 import {
+  coCommissionersSchema,
   draftSettingsSchema,
   leagueDataSchema,
   leagueSettingsSchema,
@@ -22,6 +23,8 @@ import {
   getDraftSettingsUseCase,
   getDraftDetailsUseCase,
   getDraftPageDetailsUseCase,
+  getLeagueCoCommissionersUseCase,
+  updateLeagueCoCommissionersUseCase,
 } from "../use_cases/leagueUseCases";
 
 function getFormString(formData: FormData, key: string): string {
@@ -149,5 +152,35 @@ export async function updateTeamSettingsAction(
 
   const response = await updateTeamSettingsUseCase(parsed.data, validLeague);
   revalidatePath("/league");
+  return response;
+}
+
+export async function getLeagueCoCommissionersAction(leagueData: LeagueData) {
+  const validLeague = leagueDataSchema.parse(leagueData);
+  return getLeagueCoCommissionersUseCase(validLeague);
+}
+
+export async function updateLeagueCoCommissionersAction(
+  leagueData: LeagueData,
+  coCommissioners: string[],
+) {
+  const validLeague = leagueDataSchema.parse(leagueData);
+  const parsed = coCommissionersSchema.safeParse({ coCommissioners });
+  if (!parsed.success) {
+    return {
+      status: "error" as const,
+      message:
+        parsed.error.issues[0]?.message ?? "Invalid co-commissioner selection",
+      data: coCommissioners,
+    };
+  }
+
+  const response = await updateLeagueCoCommissionersUseCase(
+    parsed.data.coCommissioners,
+    validLeague,
+  );
+  revalidatePath("/league");
+  revalidatePath("/league/draft");
+  revalidatePath("/league/players");
   return response;
 }

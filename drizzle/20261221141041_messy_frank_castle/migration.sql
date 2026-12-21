@@ -1,0 +1,2 @@
+ALTER TABLE "mildraft_league" ADD COLUMN "co_commissioners" varchar(256)[] DEFAULT ARRAY[]::varchar(256)[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "mildraft_league" DROP COLUMN "co_commissioner";

@@ -23,9 +23,11 @@ import {
   type LeagueSettings,
   type TeamSettings,
   type LeagueData,
+  type LeagueCoCommissionerData,
 } from "../utils/settings";
 import { TeamSettingsForm } from "./settings_forms/TeamSettignsForm";
 import { LeagueSettingsForm } from "./settings_forms/LeagueSettingForm";
+import { CoCommissionersForm } from "./settings_forms/CoCommissionersForm";
 import { DraftSettingsForm } from "./settings_forms/DraftSettingsForm";
 import { SeasonRolloverDialog } from "~/app/_features/drafts/components/SeasonRolloverDialog";
 import { Separator } from "~/_components/ui/separator";
@@ -34,11 +36,13 @@ export function LeagueSettingsTabsCard({
   leagueSettingsData,
   teamSettingsData,
   draftSettingsData,
+  coCommissionersData,
   leagueData,
 }: {
   leagueSettingsData: LeagueSettings;
   teamSettingsData: TeamSettings;
   draftSettingsData: DraftSettings;
+  coCommissionersData: LeagueCoCommissionerData;
   leagueData: LeagueData;
 }) {
   // State for active tab
@@ -63,6 +67,11 @@ export function LeagueSettingsTabsCard({
           <Suspense>
             <LeagueSettingsForm leagueSettingsData={leagueSettingsInfo} leagueDetailsData={leagueInfo} />
           </Suspense>
+          <Separator />
+          <CoCommissionersForm
+            coCommissionersData={coCommissionersData}
+            leagueData={leagueInfo}
+          />
         </Card>
       </TabsContent>
       <TabsContent value="draft">
